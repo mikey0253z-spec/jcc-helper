@@ -16,3 +16,6 @@ next-env.d.ts
 .config/
 .deploy-deps.sha
 .next.deploy-prev/
+data/sync-watch-state.json
+data/sync-watch-state.json.*.tmp
+data/sync-check.lock
