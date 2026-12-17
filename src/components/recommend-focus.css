@@ -1,0 +1,179 @@
+
+.yc-bar,.yc-head,.yc-row,.yc-option,.yc-items,.yc-actions,.yc-tools,.yc-reason,.yc-team,.yc-loadout,.yc-loadout>div{display:flex;align-items:center;gap:12px;min-width:0}
+.yc-bar h1{margin-right:auto;font-size:26px}
+.yc-bar{margin-bottom:16px}
+.yc-bar .link-btn{display:inline-flex;align-items:center;gap:4px;flex:none;white-space:nowrap}
+.yc-head,.yc-team{justify-content:space-between}
+.yc-head h2{font-size:20px}
+.yc-head h3{font-size:17px}
+.yc small{color:var(--muted);font-size:13px}
+.yc .yc-focus,.yc .yc-choices{padding:0;overflow:hidden;border-radius:8px}
+.yc-art{background-color:#edf1ff;background-size:58% auto;background-position:right 26%;background-repeat:no-repeat;position:relative;isolation:isolate;color:#24334b;padding:24px;font-size:14px;min-height:144px}
+.yc-art:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#eff3ff 43%,transparent 73%)}
+.yc-art h2{font-size:26px;margin:10px 0;max-width:60%}
+.yc-content{padding:0 22px}
+.yc-reason,.yc-team,.yc-loadout{padding:19px 0;border-bottom:1px solid var(--line)}
+.yc-reason{margin-bottom:16px;font-size:15px}
+.yc-reason b,.yc-team [aria-pressed=true] small,.yc-row>svg{color:var(--accent-dark);white-space:nowrap}
+.yc-team{gap:6px;padding-top:12px}
+.yc-team button{min-width:0;display:grid;justify-items:center;gap:7px}
+.yc-team small{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.yc-pic{position:relative;display:inline-block;flex-shrink:0;width:42px;height:42px;vertical-align:middle}
+.yc-pic img{width:100%;height:100%;border-radius:6px;object-fit:cover}
+.yc-pic svg{position:absolute;right:-4px;top:-4px;background:var(--accent);color:white;border-radius:50%;padding:2px;stroke-width:3;outline:2px solid var(--panel)}
+.yc-actions{flex-wrap:wrap;padding:15px 0;gap:8px;font-size:14px}
+.yc-tools{margin-left:auto;gap:6px;flex-wrap:wrap}
+.yc-actions .yc-pic,.yc-items .yc-pic{width:31px;height:31px}
+.yc-loadout{flex-wrap:wrap;padding-top:0;justify-content:space-between;margin-bottom:16px;font-size:14px}
+.yc-loadout small,.yc-desc small{display:block;margin-top:5px}
+.yc-option{padding:16px 20px}
+.yc-row{flex:1;text-align:left}
+.yc-desc{flex:1}
+.yc-items{gap:5px}
+.yc-option+.yc-option{border-top:1px solid var(--line)}
+.yc-row:hover strong,.yc-more summary{color:var(--accent-dark);cursor:pointer}
+.yc .yc-guide{padding:16px}
+.yc .r2-clear-note,.yc .r2-selected-counts{display:none}
+.yc .r2-hero-grid{max-height:320px!important}
+.yc .r2-hero-pick:not(.is-on){border-color:transparent;background:transparent}
+.yc .r2-selected-head b{font-size:18px}
+.yc .r2-quick-tabs button{font-size:15px}
+.yc .r2-quick-pickers{max-height:470px;overflow:auto}
+@media(min-width:821px){
+.yc .rec-workbench{grid-template-columns:minmax(0,38%) minmax(0,1fr);gap:20px}
+.yc .rec-results-col{display:flex;flex-direction:column;gap:16px}
+.yc .rec-input-col{gap:0;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.yc .rec-input-col .panel,.yc .r2-selected{border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none}
+}
+@media(max-width:1120px){
+.yc-team{display:grid;grid-template-columns:repeat(auto-fit,minmax(48px,1fr));row-gap:12px}
+.yc-items{display:none}
+.yc-art h2{font-size:21px}
+.yc-art{background-size:cover;background-position:center 22%}
+.yc-art:before{background:linear-gradient(90deg,#eff3ff 5%,#eff3ffed 37%,transparent 100%)}
+.yc-art span{background:#eff3ff;color:#24334b}
+}
+@media(max-width:820px){
+.yc-bar h1{display:none}
+.yc-bar{justify-content:space-between;margin:4px 0}
+.yc .yc-content{padding:0 13px}
+.yc-team{grid-template-columns:repeat(5,minmax(0,1fr))}
+.yc-art{padding:15px;min-height:128px;font-size:12px}
+.yc-art h2{font-size:19px}
+.yc .yc-tools{width:100%;justify-content:space-between}
+.yc .yc-tools .btn{padding:6px 8px;font-size:13px}
+.yc-option{padding:14px 12px;gap:5px}
+.yc-loadout{display:grid}
+.yc .yc-head{margin:12px 0}
+.yc-reason{align-items:flex-start;font-size:14px}
+.yc .r2-quick-tabs button{font-size:13px;padding-inline:4px}
+}
+[data-theme=dark] .yc-art{background-color:#192b36;color:#f4f8ff}
+[data-theme=dark] .yc-art:before{background:linear-gradient(90deg,#192b36 32%,transparent 85%)}
+[data-theme=dark] .yc-art>span{background:#192b36;color:inherit}
+.yc .rec-results-col{scroll-margin-top:90px}
+@media(max-width:820px){
+.recommend-page.yc .m-switch{top:36px!important}
+.recommend-page.yc .r2-selected-bar{top:84px!important}
+.recommend-page.yc .rec-results-col{scroll-margin-top:94px}
+}
+
+/* 右侧卡片标题收进卡片内，与左侧“我的手牌”卡片顶边齐平；标题区与头图之间不加分割线 */
+.yc .yc-focus-head{margin:0;padding:10px 12px;min-height:46px;border-bottom:0}
+.yc .yc-focus-head h2{font-size:18px;line-height:1.3}
+.yc .yc-focus-head .link-btn{display:inline-flex;align-items:center;gap:5px;flex:none;white-space:nowrap;padding:4px 8px;border:0;border-radius:6px;background:transparent;color:var(--muted);font-size:12.5px;line-height:1.4;cursor:pointer;transition:color .16s ease,background-color .16s ease}
+.yc .yc-focus-head .link-btn:hover{background:var(--panel-2);color:var(--accent-dark)}
+.yc .yc-guide{scroll-margin-top:4px}
+@media(max-width:820px){
+.yc .yc-focus-head{margin:0;padding:10px 12px}
+.yc .yc-guide{scroll-margin-top:96px}
+}
+
+/* ---------- 作战卡：去掉多余嵌套边框，整体扁平 ---------- */
+/* 外层 .yc-guide 不再套面板；只保留作战卡自身一层边框 */
+.recommend-page.yc .yc-guide{display:flex;flex-direction:column;min-width:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+.recommend-page.yc .battle-card.panel{padding:16px 18px;border:1px solid var(--line);border-radius:8px;background:var(--panel);box-shadow:none}
+.recommend-page.yc .battle-head{padding-bottom:10px}
+.recommend-page.yc .battle-action{margin-top:12px;padding:12px 14px;border:0;border-left:3px solid var(--accent);border-radius:6px;background:var(--panel-2)}
+.recommend-page.yc .battle-tone-urgent .battle-action{border-left-color:var(--signal);background:var(--panel-2)}
+.recommend-page.yc .battle-raw{margin-top:10px;padding:0;border:0;border-radius:0;background:transparent}
+.recommend-page.yc .battle-raw summary{padding:4px 0;color:var(--muted);font-size:12px}
+.recommend-page.yc .battle-grid{margin-top:14px;padding:0;border:0;border-radius:0;background:transparent;gap:18px 24px}
+.recommend-page.yc .battle-block{margin:0;padding:0;border:0;border-radius:0;background:transparent}
+.recommend-page.yc .battle-block h3{margin:0 0 8px;padding-bottom:6px;border-bottom:1px solid var(--line);font-size:13px}
+.recommend-page.yc .battle-phase{border:0;border-radius:6px;background:var(--panel-2)}
+.recommend-page.yc .battle-phase.is-current{border:0;background:var(--accent-soft)}
+.recommend-page.yc .battle-items{gap:0}
+.recommend-page.yc .battle-item-row{padding:7px 0;border-radius:0;background:transparent}
+.recommend-page.yc .battle-item-row + .battle-item-row{border-top:1px solid var(--line)}
+
+/* ---------- 桌面端：左右两列各自独立滚动，互不影响 ---------- */
+@media (min-width: 821px) {
+  .app-main:has(.recommend-page.yc) {
+    overflow-y: hidden;
+  }
+
+  .app-main:has(.recommend-page.yc) .page-content {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    padding-bottom: 12px;
+  }
+
+  .app-main:has(.recommend-page.yc) .page-content > .recommend-page.yc {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    width: 100%;
+    min-height: 0;
+  }
+
+  .recommend-page.yc .yc-bar {
+    flex: none;
+  }
+
+  .recommend-page.yc .rec-workbench {
+    flex: 1;
+    min-height: 0;
+    align-items: stretch;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .recommend-page.yc .rec-input-col,
+  .recommend-page.yc .rec-results-col {
+    position: static;
+    top: auto;
+    height: auto;
+    max-height: none;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+  }
+
+  .recommend-page.yc .rec-input-col {
+    padding-right: 4px;
+  }
+
+  .recommend-page.yc .rec-results-col {
+    padding-right: 4px;
+  }
+
+  .recommend-page.yc .rec-input-col > *,
+  .recommend-page.yc .rec-results-col > * {
+    flex-shrink: 0;
+  }
+
+  .recommend-page.yc .rec-input-col::-webkit-scrollbar,
+  .recommend-page.yc .rec-results-col::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .recommend-page.yc .rec-input-col::-webkit-scrollbar-thumb,
+  .recommend-page.yc .rec-results-col::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: var(--line-strong);
+  }
+}

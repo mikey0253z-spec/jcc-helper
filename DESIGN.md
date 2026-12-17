@@ -1,0 +1,367 @@
+# 铲奕局 · 全站设计规范（DESIGN.md）
+
+> 适用范围：`E:\Deepseek\api\金铲铲助手` 全站所有页面、组件、弹窗、移动端与深色模式。
+> 视觉基准：新版首页（顶部导航 + 赛季栏 + 精选攻略与公告 + 横向阵容数据表 + 快捷入口 + 页脚）。
+> 任何新增页面、功能、组件都必须遵守本文件；如与旧样式文件冲突，以本文件与 `redesign.css`、`unified.css` 为准。
+
+---
+
+## 1. 设计理念
+
+- 关键词：简洁、清爽、精致、专业、高效、层次分明、信息易读。
+- 现代轻量化游戏数据工具：保留游戏内容（官方原画、英雄/装备图标、羁绊与海克斯品质色），但使用成熟数据工具的排版与控件。
+- 信息优先：先保证可读、可扫、可对比，再考虑装饰。
+- 统一但不套模板：每个页面可按功能采用不同内容布局（表格、网格、文章、表单），但颜色、字体、圆角、间距、按钮、卡片、弹窗必须同源。
+- **工具定位，辅助决策**：推荐与提示只帮玩家更快看清选项，不替玩家做决定。不因门槛、风险或匹配度低而屏蔽内容或禁止操作（如锁定阵容），把最终取舍留给玩家。
+- **一步到位，直达结果**：用户通常一边对局一边单手使用，交互必须简单明确；常用操作一次点击直达结果，尽量少让用户切换页面、展开多层菜单或在多个按钮之间来回跳转。对局中优先保留直接可用的一层操作，复杂设置默认折叠。
+
+### 视觉禁忌
+
+- 不再出现旧版桌面左侧固定导航。
+- 不使用厚重阴影、大面积渐变、毛玻璃（精选攻略/详情头图的原画遮罩除外）。
+- 不使用过大圆角（卡片 8px、控件 6px）与过多胶囊标签。
+- 不嵌套卡片，不为填满空间添加无意义内容。
+- 不在每个页面放大型宣传横幅。
+- 不改变品牌主色 `#008D77`，不用 Emoji 代替图标，不使用装饰性英文眉题（`.eyebrow` 已全站隐藏）。
+- 不为了好看降低信息可读性和操作效率。
+
+### 1.1 品牌资产（2026-12-16 全站更名）
+
+- 站点名称统一为 **铲奕局**；界面、标题、邮件、分享图、PWA 清单不再出现旧名「弈策 / YICE」。
+- 原始资产目录：`chanyiju/`；站内资源：
+  - 浅色完整 logo：`public/brand/chanyiju.svg`；深色完整 logo：`public/brand/chanyiju-dark.svg`；纯图形：`public/brand/symbol.svg`；应用图标源：`public/brand/app-icon.svg`
+  - PWA 图标：`public/icons/icon-192.png`、`public/icons/icon-512.png`
+  - favicon：`src/app/icon.svg`；Apple 图标：`src/app/apple-icon.png`
+- 使用规则：
+  - 顶部导航使用完整 logo，浅色主题用浅色版，`html[data-theme="dark"]` 下用深色版；高度桌面 40px、≤980px 34px、≤820px 30px、≤430px 28px，等比缩放，不拉伸、不改色。
+  - 分享图等深色背景场景使用深色完整 logo；应用图标用于 favicon、Apple 图标与 PWA 清单。
+  - 技术标识（`yice:*` 本地存储键、`yice-theme`、`yice_session` / `yice_vid` Cookie、`data/yice.db`、`YICE_DB_PATH`）为兼容已有用户数据保留，不属于页面品牌文案。
+
+---
+
+## 2. 主题与 CSS 变量
+
+样式加载顺序（`src/app/layout.tsx`）：
+
+```
+globals.css → home.css → lineups.css → codex.css → recommend.css → community.css
+→ clean.css → theme.css → shell.css → upgrade.css → redesign.css → unified.css
+→ hero-unlock.css → persist.css → compare.css → patches.css → battle-mode.css
+→ recommend-v2.css → round2.css
+```
+
+- 第二轮新增的图层：`hero-unlock.css`（英雄页需要解锁卡片与解锁条件）、`compare.css`（阵容对比）、`patches.css`（版本解读）、`battle-mode.css`（对局模式弹窗）、`recommend-v2.css`（推荐页快速/进阶重设计）、`round2.css`（图标井、首页细节、移动端安全留白、全站交互收口）。`persist.css` 目前为占位。装备反查功能已整体移除（页面、导航、组件、`reverse.css`、纯函数与单测均删除）。
+- 新功能的样式写在对应新图层，通用收口写 `round2.css`；不要改动上述加载顺序。
+
+- `redesign.css`：新版首页与公共外壳（顶部导航、赛季栏、页脚、首页组件、骨架屏）。
+- `unified.css`：全站统一层（页面容器、通用控件、各页细节收口）。
+- `theme.css`：深浅主题语义变量；默认浅色由 `layout.tsx` 中的内联脚本与 `data-theme="light"` 控制，用户选择持久化在 `localStorage['yice-theme']`（`'dark'` 才进入深色，其余回落到浅色）。
+
+### 2.1 核心颜色（浅色）
+
+| 语义 | 变量 | 数值 |
+|---|---|---|
+| 页面背景 | `--paper` | `#F6F8FB` |
+| 次级底 | `--paper-2` | `#F2F5F9` |
+| 内容背景 | `--panel` | `#FFFFFF` |
+| 次级面板 | `--panel-2` | `#F8FAFC` |
+| 主标题/正文 | `--ink` / `--ink-2` | `#152236` / `#33445C` |
+| 次级文字 | `--muted` / `--muted-2` | `#68778C` / `#95A3B6` |
+| 分割线 | `--line` / `--line-strong` | `#E3E8EF` / `#CBD5E1` |
+| 品牌主色 | `--accent` / `--accent-fill` | `#008D77` |
+| 品牌深文字/悬停 | `--accent-dark` / `--accent-fill-hover` | `#00735F` / `#007966` |
+| 选中/浅色强调底 | `--accent-soft` | `#DDF4EF` |
+| 强调金（主C/收藏） | `--gold` / `--gold-text` | `#C9943C` / `#8A5C17` |
+| 警示 | `--signal` | `#D9633C` |
+
+- 功能色仅小面积使用：公告热修浅橙、版本更新浅蓝、评级 S 浅金、A/B/C/D 低饱和淡色、海克斯品质沿用官方白银/黄金/棱彩。
+- 深色模式由 `html[data-theme="dark"]` 同一批语义变量控制（`theme.css`），布局结构、圆角、间距不随主题变化。
+
+### 2.2 设计令牌（`unified.css`）
+
+```css
+:root {
+  --u-radius-card: 8px;      /* 卡片、面板、列表容器、弹窗 */
+  --u-radius-control: 6px;   /* 按钮、输入框、搜索框、分段、筛选 chip */
+  --u-radius-tag: 4px;       /* 小标签、评级角标、状态徽标 */
+  --u-gap-1: 8px;  --u-gap-2: 12px; --u-gap-3: 16px;
+  --u-gap-4: 20px; --u-gap-5: 24px; --u-gap-6: 32px;
+  --u-title-page: 26px; --u-title-section: 20px; --u-title-card: 16px;
+  --u-font-body: 14px; --u-font-small: 12.5px;
+  --u-shadow-float: 0 16px 40px rgba(21, 34, 54, 0.16); /* 仅弹层 */
+}
+```
+
+### 2.3 字号
+
+| 场景 | 字号 | 字重 |
+|---|---|---|
+| 页面标题 `.page-head h1` | 26px | 700 |
+| 首页精选主标题 | 36px（移动 26px） | 800 |
+| 模块标题 / 结果头 | 19–22px | 700 |
+| 阵容/内容标题 | 16–17px | 600–700 |
+| 正文 | 13–14.5px | 400–500 |
+| 辅助说明 / 元信息 | 12–13px | 400–500 |
+
+- 字体栈沿用 `--font-sans`：`-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif`。
+- 数字、版本号、日期、数量使用等宽/表格数字，避免跳动。
+
+### 2.4 间距
+
+- 页面大模块之间：24–32px（首页实测 24px，内容块 16–20px）。
+- 组件/卡片之间：12–20px。
+- 卡片内部：16–24px。
+- 列表行之间：细分割线 + 10–14px 内边距。
+
+---
+
+## 3. 全站布局
+
+公共外壳在 `src/components/app-shell.tsx`，所有路由（包括子页面、详情页、404）都经它渲染：
+
+```
+AppShell
+├─ header.site-topnav        桌面端顶部导航，高 76px，白底，底部 1px 分割线（≤820px 隐藏）
+├─ div.app-main              主滚动区（独立滚动，内部为纵向 flex）
+│  ├─ header.topbar          移动端顶部栏（≤820px 显示）
+│  ├─ SeasonBar              赛季信息栏（桌面全站显示；移动端仅首页显示）
+│  ├─ main.page-content      业务页面内容（最大宽 1408px，padding 14px 24px 48px）
+│  └─ footer.site-footer     单行页脚：声明 + 数据来源 / 腾讯官方资料库 / 意见反馈 / 隐私说明
+├─ nav.mobile-tabs           移动端底部 5 Tab（≤820px）
+├─ 移动端更多导航面板
+├─ TooltipLayer              全站统一 Tooltip
+└─ CommandPalette            全站搜索（Ctrl/⌘+K）
+```
+
+- 导航高度、位置、内容宽度、背景由 `AppShell` 唯一提供，页面不得自行创建导航。
+- 导航高亮通过 `isNavActive(pathname, href)` 自动计算；「游戏图鉴」下拉包含装备合成 / 英雄 / 羁绊 / 海克斯。
+- 全站搜索按钮打开现有 `CommandPalette`，支持阵容、英雄、装备、羁绊、海克斯。
+- 赛季切换：`SeasonSwitcher` + `SeasonBar`，桌面所有页面可见；移动端非首页由顶栏提供切换。触发器和下拉菜单只显示赛季名称（菜单可保留“当前赛季/历史赛季 · v版本”副文案），不显示 S 编号。
+- 页面切换不重建导航；路由级骨架屏为 `src/app/loading.tsx`（`.page-skeleton`）。
+- 主题默认浅色，`<html>` 初始 `data-theme="light"` + 内联脚本读取 `yice-theme`，避免闪烁。
+
+### 页面内容宽度约定
+
+| 页面 | 容器 | 最大宽度 |
+|---|---|---|
+| 首页、官方阵容库、阵容详情、智能推荐、图鉴 | `.page-content` 直接承载 | 1408px |
+| 热门阵容码 | `.codes-page` | 1120px 居中 |
+| 官方公告（公告 / 版本解读） | `.notices-page` | 1080px 居中 |
+| 我的收藏 | `.favorites-view` | 1120px 居中 |
+| 我的 | `.me-page` | 1040px 居中 |
+| 站内消息 | `.inbox-page` | 960px 居中 |
+| 意见反馈 | `.feedback-page` | 860px 居中 |
+| 隐私说明 | `.privacy-page` | 1080px 居中 |
+| 阵容对比 | `.compare-page` | 1120px 居中 |
+
+### 响应式断点
+
+| 宽度 | 行为 |
+|---|---|
+| ≥1440px | 完整桌面布局 |
+| 1024–1439px | 收紧导航间距与搜索框；阵容表头像 36px；首页三列仍为 64/36 |
+| 821–1023px | 导航精简（搜索/收藏变图标）；阵容表头隐藏，行改为“评级+信息+操作 / 英雄+装备”两行；头像 32–34px |
+| ≤820px | 切换移动外壳：隐藏顶栏导航，显示 `topbar` + 底部 5 Tab；首页精选与公告上下排列；表格行三行紧凑排布；快捷入口两列；页脚纵向 |
+| ≤430px | 极窄屏进一步收紧（顶栏品牌文字隐藏、搜索等只留图标） |
+
+- 任何宽度都不允许页面或内容区横向溢出（自动化检查项）。
+- 移动端长内容（英雄头像行）允许容器内单行横向滚动并隐藏滚动条，不换行、不溢出页面。
+
+---
+
+## 4. 公共组件使用方式
+
+| 组件/功能 | 实现 | 使用规范 |
+|---|---|---|
+| 顶部导航 | `AppShell` (`src/components/app-shell.tsx`) | 全站唯一，不重复创建；新增一级入口加到 `TOPNAV_PRIMARY` / `CODEX_NAV` |
+| 赛季切换 | `SeasonSwitcher` / `SeasonBar` | 不自行改 URL 逻辑，切换走组件 |
+| 页面标题 | `.page-head`（h1 + p） | 每页一个 h1；首页 h1 在精选攻略卡内 |
+| 返回/面包屑 | `.detail-topline` + `.back-link` | 详情页顶部使用，左侧返回阵容库、右侧赛季与来源 |
+| 全站搜索 | `CommandPalette` | 通过顶栏 `.topnav-search` 或 Ctrl/⌘+K 打开 |
+| 按钮 | `.btn` / `.btn-primary` / `.btn-sm` / `.icon-action` | 主按钮用于唯一主操作（登录、复制、查看、保存），其余为次级白底按钮；圆角 6px |
+| 输入框/搜索 | `.search-box` + `input` | 圆角 6px，聚焦品牌色描边 |
+| 分段/标签页 | `.segmented`、`.codex-tabs`、`.home-lineups-tabs` | 圆角 6px/5px；选中态浅绿底 + 品牌深绿字，不用高饱和色块 |
+| 筛选器 | `.filter-chip` / `.filter-panel` | 选中 `.is-on`；移动端用 `.filter-summary` 折叠，不得全局强制展开 |
+| 下拉选择 | `.season-menu` / `.topnav-dropdown` | 白底、细边、浮动阴影 `--u-shadow-float`；点击外部与 Esc 关闭 |
+| 数据表 | `.home-lineup-table` + `.home-lineup-head` + `.home-lineup-row` | 首页与官方阵容库/收藏共用同一行组件样式；列：评级 / 名称+羁绊 / 英雄 / 主C装备 / 操作；行高 84px |
+| 评级 | `TierBadge` + `.hl-tier` 覆盖色 | S 浅金、A 淡紫、B 淡蓝、C 灰、D 淡红；深色模式用半透明同色系 |
+| 英雄头像 | `GameImage` + `.hl-unit` / `.cost-edge-1..5` | 40px（平板 36/32）圆角 6px，费用色边框，主C金色高亮；必须带 `data-tip="hero:<id>"` |
+| 装备图标 | `GameImage` + `.hl-item` | 34px（平板 30–32）圆角 6px；必须带 `data-tip="equip:<id>"` |
+| 羁绊标签 | `.trait-chip` / `.trait-card` | 保持游戏羁绊图标与等级色；羁绊页描述关键词 `.trait-kw` 加粗 |
+| 收藏/预定 | `LineupCardActions` / `useUserData` | 行内使用 `.hl-actions` 包裹，按钮阻止冒泡；状态来自用户数据上下文 |
+| 收藏/预定状态 | `toggleFav` / `togglePlan` / `toggleCodeFav` | 登录用户同步，游客本机保存；不得绕过上下文直接写 localStorage |
+| 弹窗 | `.modal-backdrop` + `.modal-card` + `useFocusTrap` | 白底细边圆角 10px 仅弹窗使用；移动端底部 Sheet；Esc/遮罩关闭；焦点锁定 |
+| Tooltip | `TooltipLayer` + `data-tip` | 统一由全局层渲染，不在组件内部自建浮层；支持 hero/equip/trait/hex |
+| Toast | `useToast()` | 成功/失败/提示统一底部居中；移动端抬到底部导航上方 |
+| 空状态 | `.empty-state` | 图标 + 标题 + 说明 + 可选主按钮；白色虚线边卡片，圆角 8px |
+| 骨架屏 | `src/app/loading.tsx` + `.page-skeleton` | 路由切换自动展示；新页面长内容可复用 `.skeleton-block` |
+| 错误状态 | `error.tsx` / 页面内提示 + 重试按钮 | 加载失败保留上下文并提供重试；公告正文错误有重试 |
+| 消息提示 | `.toast` | 文案明确结果，不出现无意义弹层 |
+| 分页器 | — | 当前业务均为一次性列表/筛选，无分页；若新增分页统一用 `.segmented` 风格页码 |
+| 按钮/图标 | `lucide-react` | 线性图标，尺寸 14–18；不使用 Emoji |
+
+---
+
+## 5. 各页面布局原则
+
+| 路由 | 文件 | 布局要点 |
+|---|---|---|
+| `/` | `src/app/page.tsx`、`home-hero-carousel.tsx`、`home-lineup-table.tsx` | 赛季栏 → 64/36 双栏（精选轮播 292px / 赛季公告 292px）→ 精选阵容攻略表（筛选 + 5 行 + 查看全部）→ 快捷入口 → 页脚 |
+| `/lineups` | `lineups/page.tsx`、`lineup-explorer.tsx` | 页头搜索 → 筛选面板（评级/标签/热门羁绊/仅阵容码）→ 汇总 → 与首页一致的横向阵容表（全量） |
+| `/lineups/[season]/[lineup]` | `lineups/[season]/[lineup]/page.tsx` | 返回行 → 深色原画头图（左文右图）→ 左主栏（站位/出装/海克斯等）320px 以上右栏攻略；移动端上下堆叠 |
+| `/recommend` | `recommend/page.tsx`、`recommend-workbench.tsx` | 页头操作（范围/新的一局）→ 预定栏 → 移动切换 → 左输入（局面/装备/英雄/海克斯）右结果（结果头、最佳卡、缺口、作战卡、共同需求、候选） |
+| `/codes` | `codes/page.tsx`、`official-codes.tsx` | 居中 1120px：搜索+评级筛选 → meta → 阵容码列表（复制/收藏/五档投票）；收藏可跨赛季快照 |
+| `/notices` | `notices/page.tsx`、`notices-explorer.tsx`、`patches-explorer.tsx` | 居中 1080px：页头标题 + 顶部标签（公告 / 版本解读，默认公告，`?tab=patches` 切换版本解读）→ 公告为 meta（来源/版本/热修/同步）→ 分类+搜索 → 手风琴列表，正文阅读宽度 ≤760px、行高 1.9；版本解读为筛选工具条 → 双列卡片 → 口径说明 |
+| `/favorites` | `favorites/page.tsx`、`favorites-view.tsx` | 居中 1120px：页头内 Tab（阵容/预定/阵容码）→ 阵容复用阵容表；阵容码复用热门码卡片/快照卡 |
+| `/codex`、`/codex/[tab]` | `codex/page.tsx`、`codex/[tab]/page.tsx`、`codex-explorer.tsx` | 页头（标题+搜索）→ 图鉴 Tab → 工具条 → 内容网格（英雄按费用分组、装备矩阵/列表、羁绊三分组、海克斯品质排序）→ 详情弹窗 |
+| `/me` | `me/page.tsx`、`account-center.tsx`、`me-extras.tsx` | 居中 1040px：紧凑账号卡 → 统计三格 → 工具宫格 → 设置列表；账号/登录为弹窗 |
+| `/inbox` | `inbox-panel.tsx` | 居中 960px：页头 → 消息卡片列表；未登录显示空状态与去登录 |
+| `/feedback` | `feedback/page.tsx`、`feedback-form.tsx` | 居中 860px：页头 → 表单卡片（输入框 6px 圆角、主按钮提交） |
+| `/privacy` | `privacy/page.tsx` | 居中 1080px：返回链接 → 标题/说明 → 两列要点卡片 → 底部说明 |
+| 404 / error | `not-found.tsx`、`error.tsx` | 复用外壳；居中提示 + 返回首页/去阵容库按钮 |
+| `/compare` | `compare/page.tsx`、`compare-view.tsx` | 居中 1120px：最多 3 套横向对比表；移动端固定首列、容器内横向滚动；支持替换/移除/清空 |
+| `/patches` | `patches/page.tsx` | 旧地址兼容：重定向到 `/notices?tab=patches`（保留合法 `season` 参数） |
+
+---
+
+## 6. 深色模式
+
+- 全部通过语义变量切换，不写两套布局结构。
+- 校验对比度：正文 `--ink`、次要 `--muted`、背景 `--paper/--panel` 在深色下沿用 `theme.css` 的暗色定义。
+- 首页精选/详情头图始终为深色遮罩 + 白字，不随主题变化。
+- 公告热修/版本标签、阵容评级角标在深色下使用半透明同色系背景（见 `redesign.css`、`unified.css`）。
+- 主题按钮位于桌面顶栏与移动顶栏；`ThemeToggle` 负责切换并写入 `yice-theme`。
+
+---
+
+## 7. 新增页面 / 组件检查清单
+
+1. 页面内容直接放到 `AppShell` 的 `page-content` 中，不新建导航/侧栏/页脚。
+2. 使用语义变量（`var(--panel)`、`var(--line)`、`var(--ink)` 等），禁止硬编码浅色背景或文字色。
+3. 容器最大宽度遵循第 3 节约定；列表类页面居中，工具/表格类页面可用满 1408px。
+4. 卡片 8px、控件 6px、小标签 4px；不新增圆角 >10px 的常规卡片。
+5. 主操作只放一个 `.btn-primary`；行内操作使用 `LineupCardActions` + `.hl-arrow` 模式。
+6. 头像/装备/羁绊/海克斯必须使用 `GameImage` 并带 `data-tip`。
+7. 弹窗使用 `.modal-backdrop/.modal-card` + `useFocusTrap`，移动端按 Sheet 规则由既有 CSS 处理。
+8. 提供加载、空、错误、未登录状态；长列表避免横向溢出。
+9. 桌面/移动端均验证：1920、1600、1440、1280、1024、900、768、390px。
+10. 新样式优先放入 `src/app/styles/unified.css` 对应分区，避免继续修改旧样式层造成覆盖混乱。第二轮新功能已按模块拆分到 `compare.css` / `patches.css` / `battle-mode.css` / `recommend-v2.css`，通用收口在 `round2.css`；继续新增功能建议沿用同样方式并同步本文件。
+
+---
+
+## 8. 第二轮全站优化补充（2026-12-16）
+
+### 8.1 颜色、图标与对比度
+- 官方羁绊图标是白色透明素材：浅色主题不能直接放在白底上。新增变量 `--trait-icon-bg`（浅色 `#33445C`，深色半透明白），用于：
+  - 阵容库热门羁绊筛选：`.lineup-explorer .filter-chip .filter-trait-img`（19px 圆形深色图标井，`object-fit: contain`）；
+  - 图鉴羁绊卡：`.codex-page .trait-card-icon`；
+  - 详情阶段/羁绊标签：`.stage-trait img`。
+- 只补背景井，不改官方素材颜色；其它位置（首页精选、详情头图）本身在深色遮罩上，不需要再加底。
+- 首页精选轮播遮罩已加深（左侧 0.96 → 右侧 0.04），并给文字加轻微阴影，保证标题/羁绊/按钮在亮色原画上可读。
+
+### 8.2 版本信息口径（全站统一）
+| 含义 | 数据来源 | 展示文案 |
+|---|---|---|
+| 游戏版本 | `season.version` / `lineup.version` | `游戏版本 v19.19.2` |
+| 官方阵容资料更新 | `season.lineupTime` / `lineup.time` | `官方阵容资料更新：YYYY-MM-DD` / `攻略更新于 YYYY-MM-DD` |
+| 官方棋子/装备数据更新 | `season.chessTime` | `官方棋子/装备数据更新：YYYY-MM-DD` |
+| 本机资料库同步时间 | `season.fetchedAt` | `同步于 MM-DD` / `资料库同步于 YYYY-MM-DD` |
+| 公告数据同步时间 | `notices.updatedAt` | `公告同步于 M月D日 …` |
+| 公告标题里的版本 | `ver` 类公告标题正则 | `最新版本公告 19.1a`（不得写成“当前版本/游戏版本”） |
+
+- 禁止把 `lineup.version` 写成「数据版本」；不再用「官方版本」这种含糊说法。
+- 赛季栏、首页、公告页、阵容库、详情页、对局模式均使用同一口径；`SeasonBar` 的 `title` 属性里给出完整的三类更新时间。
+
+### 8.3 状态持久化与导航
+- **阵容库 `/lineups`** URL 参数：`season`、`q`、`tier`、`tag`、`trait`、`code=1`、`sort=recent`；默认值不写入。搜索 150ms 防抖；更新用 `window.history.replaceState`，不新增历史、不触发 RSC 往返。赛季切换时保留 `q`/`sort`，`tier`/`tag`/`trait`/`code` 在新赛季无效时自动清理。
+- **图鉴 `/codex/[tab]`** URL 参数：`season`、`q`、`focus`（弹窗）、`cost`（英雄）、`itemType`/`itemView=list`（装备）、`augmentLevel`/`onlyRecommended=1`（海克斯）；切换 Tab 时只保留通用 `season`、`q` 与当前 Tab 自身参数。
+- **滚动恢复**：记录 `.app-main`（不是 window）的 scrollTop 到 sessionStorage，key 为 `yice:scroll:<pathname?query>`；点击列表行时先同步保存再跳转，避免路由切换时的滚动归位覆盖；返回列表的 80/220/450ms 内二次校正，用户手动滚动即停止校正。
+- **浏览器后退/前进**：Next 16 的 history state 含 `renderedSearch`，原生 `replaceState` 写入的筛选 query 在 popstate 时可能被重写。新增 `src/lib/history-entry-search.ts`：用 Navigation API 的当前历史项 key 在 sessionStorage 中记录/找回该历史项的 query（key：`yice:history-search:<scope>`）。列表/图鉴在挂载时和 popstate 时都调用它恢复；新增页面若也用原生 replaceState 保存状态，应复用同一套方案。
+- **返回阵容库**：详情页统一使用 `BackToLineups`（`src/components/back-to-lineups.tsx`），从 `yice:lineups:last-search:<slug>` 读取最近一次筛选 query；无记录时回退 `/lineups?season=<slug>`。
+- **收藏页**：`LineupExplorer` 传 `syncUrl={false}`，不读写 `/lineups` URL 与滚动记忆，收藏页行为与列表页隔离。
+
+### 8.4 首页与公共组件补充
+- 轮播：5.5s 自动播放（悬停/聚焦暂停）；底部圆点、左右箭头、键盘 `←`/`→`；不提供暂停按钮。
+  - 自动切换：旧/新画面双层叠放，520ms 平滑淡入淡出（`hero-fade-in` / `hero-fade-out`），旧画面过渡结束后移除，避免切换瞬间露底；
+  - 手动切换（左右按钮、键盘方向键、圆点）：按方向位移过渡（`hero-slide-in/out-next/prev`，32px 进入 / 24px 退出，520ms）；
+  - 左右按钮保留 `translateY(-50%)` 垂直居中，全局不再对 `button:active` 施加 `transform`，手动切换按压时按钮位置不偏移。
+- 首页阵容表新增「最近更新」排序（按官方 `lineup.time` 倒序取 5 套），保留全部 / 新手推荐 / 高手进阶。
+- 主C头像：保留费用色边框，再叠加细金色内/外描边 + 右下金色小圆点（`.hl-unit.is-carry`）；普通英雄不加。
+- 首页公告：标题下展示官方 `summary` 真实摘要（去掉开头“亲爱的弈士：”，截断 24 字），无摘要时只显示标题；手机端默认只显示最近 2 条，提供「查看更多 N 条」展开（桌面显示 4 条）。
+- 预定与收藏：`LineupCardActions` / `LineupActions` 的 `title` 明确区分：预定 =「标记本局要走的阵容，智能推荐可只在预定里看」；收藏 =「保存到我的收藏」。详情页预定按钮文案为「预定本局 / 已预定」。
+- `TooltipLayer`：
+  - 悬停（鼠标）与点击/轻触（触屏）都可打开；轻触后点击相同元素可关闭，滚动/点击空白消失；
+  - 固定定位并按视口四边 clamp，`max-width: min(360px, calc(100vw - 16px))`、`max-height: min(72dvh, 540px)`、内部可滚动；
+  - 装备提示补充合成路径的两个散件图标 + 名称（`合成 无用大棒 + 拳套`）；
+  - 带 `[data-tip]` 的列表内元素不再触发整行卡片跳转（`AppShell` 的 `onCardClick` 已排除），整行其它位置点击仍可进详情；
+  - **不要在同一元素或 `[data-tip]` 的后代上再写原生 `title`**（否则原生浏览器提示会和自定义 Tooltip 同时出现）；需要额外说明时改用 `aria-label`。推荐页英雄/装备/海克斯选择器、同行判断、图鉴羁绊卡、图鉴海克斯卡均已遵循。
+
+### 8.5 智能推荐页（快速 / 进阶）
+- 顶部 `快速推荐 / 进阶推荐` 切换；默认快速，UI 模式存 `localStorage['yice:rec:ui:v1']`，也可用 `?mode=quick|advanced` 指定；切换模式不丢已填数据，两模式共用 `RecInput` 与 `rankLineups`。
+- 快速模式只展示「我的英雄 / 我的装备 / 我的海克斯」三标签选择器（名称/拼音搜索、英雄费用筛选、图标网格），任意一项即重算；已选条件条常驻并可单项移除/清空手牌。进阶模式保留阶段/回合/等级/金币/血量（默认折叠）、预定阵容（默认紧凑可展开）、挑选预定向导、追三进度、作战卡。
+- 桌面：`.rec-workbench.r2-workbench` 为 40/60 两列（`2fr / 3fr`），左列 `position: sticky; top: 12px; max-height: calc(100vh - 100px)` 内部滚动；右列随页面滚动。
+- 移动端：`填局面 / 看建议` 切换条吸顶（`top:102px`），已选条件条 `top:152px`；底部固定 `查看推荐结果` 条显示首选名（`bottom: calc(76px + env(safe-area-inset-bottom))`），不压全站底部导航。切回填局面时恢复该面板此前 scrollTop；再次进入看建议恢复上次浏览位置（首次进入滚到结果顶部）。移动端推荐页隐藏 `CompareDock`（避免与底部结果条重叠）。
+- 结果区：优先展示 Top3 完整卡片（名称、官方评级、主C与核心装备、英雄组成（已有绿色/缺/关键缺失）、已有成装、可合成装备、关键缺失散件、真实推荐原因、查看详情/预定/对比/收藏/设为当前/查看作战卡）；其余候选可展开。无手牌不出任何百分比，只按官方评级排序并写明「尚未进行个性化匹配」。评分始终来自 `analyzeLineup/rankLineups`。
+- 同行判断（仅进阶输入区可编辑，快速模式也应用已保存标记）：`RecInput` 可选字段 `contestedLineupIds?: string[]`（≤4）、`contestedHeroIds?: string[]`（≤5）。惩罚：同行阵容 -0.20；每个被争抢英雄命中 -0.06（上限 -0.30）；单套总折扣上限 -0.50。有手牌时直接扣匹配分；无手牌时 `score` 仍为 `null`，用 `effectiveScore = TIER_RANK[quality] - penalty` 排序。`reasons` 增加 `rival` 类型；`explainCompetitionChange` 对比去标记前后的真实排名变化，`suggestTransitionLineups` 按英雄交集给出至多 3 个转型方向，无变化时明确写「加入标记后排序未变」。
+
+- **专属海克斯门槛排序**：未满足专属海克斯门槛（`augmentGate.gate` 为 `miss` 或 `gone`）的阵容必须保留在结果列表里（不隐藏、不禁止预览或锁定），但排序时排在“无门槛 / 已拿到专属海克斯”的阵容之后，不能占据首位：`rankLineups` 先按门槛分组（0 无门槛或已拿到，1 尚有机会拿到，2 本局已拿不到），组内再按匹配分（无手牌时按官方评级减竞争折扣）→ 官方评级 → `sortId` 排序。同类“条件不满足”的软提示都按此原则处理：降权/后置提示，不硬屏蔽。
+- **推荐页对齐与一键锁定（`.yc` 工作台）**：
+  - 左右两列顶部卡片顶边必须齐平：左侧“我的手牌”卡片与右侧 `.yc-focus` 卡片从同一 y 开始；右侧顶部标题（官方精选 / 推荐阵容 / 备选预览 / 本局作战卡）放在 `.yc-focus` 卡片内部的 `.yc-focus-head`，不再以独立 header 挂在卡片外。
+  - 顶部“本局预定 N/4”按钮保持单行（`inline-flex + nowrap + flex:none`），不被挤成多行。
+  - `本局就玩` 只显示文字，不加锁图标；未锁定前不显示锁形标记。
+  - 点击 `本局就玩` 后直接显示作战卡（原来的“展开/收起运营路线与追三进度”折叠行已移除），并自动滚动定位到 `.yc-guide`（手机端使用 `scroll-margin-top` 避开吸顶切换条）；重新选择阵容时作战卡随之消失。不要要求用户再点一次展开。
+  - `.yc-focus-head` 与头图之间不加分割线；`重新选择阵容 / 回到首选` 使用无边框文本按钮（图标 + 文字 `inline-flex` 单行，悬停浅底）。
+  - **桌面端（≥821px）左右列独立滚动**：`.app-main` 在推荐页锁定不整体滚动；`.rec-input-col` 与 `.rec-results-col` 等高、各自 `overflow-y: auto`，左列滚动手牌不影响右列，右列滚动作战卡不影响左列（左列保持不动）。点锁定后的自动定位只作用于右侧滚动区。移动端仍由页面整体滚动（加上吸顶切换条）。
+  - **作战卡扁平化**：`.yc-guide` 只作无边框容器，不再套 `panel`；只保留 `.battle-card` 自身一层边框。`.battle-grid`、`.battle-block`、`.battle-phase` 去边框（阶段卡用浅底区分，当前阶段用浅绿底），`.battle-action` 改为左侧 3px 强调线 + 浅色底，`.battle-raw` 去边框，装备行改为行间细分割线而不是一块块小卡片。
+  - 英雄头像不再同时带原生 `title` 和 `data-tip`；阵容组成里的英雄头像只保留 `data-tip` 自定义 Tooltip。
+
+### 8.6 阵容对比 /compare
+- 入口：阵容库行内 `.lineup-card-actions` 的对比图标、详情页头图操作区的「对比」按钮、推荐 Top3 卡片内的 `CompareButton`；`AppShell` 挂 `CompareDock` 悬浮条（已选 >0 且不在 /compare 时显示）。
+- 本地存储 `yice:compare:v1:<seasonSlug>`（阵容 id 数组，最多 3、去重、按赛季隔离）；同页/跨标签页同步。
+- 对比字段：评级、难度/标签（只用官方 `tagName`，缺失显示「官方未标注」）、英雄组成（主C金标）、共同英雄（交集）、不同英雄（本套独有）、核心羁绊（生效前 6）、主C装备（board 装备 + carryMain/carryBackup 去重）、共同装备需求（按配方 `item.from` 求所有列共有散件，显示每套最多需要件数）、推荐强化符文（只取 `hexRec`）、成型等级（final 阶段标签解析，失败显示「成型 N 人口」并注明口径）、运营节奏（官方 `dTime` 前 100 字）。
+- 每列可 `select` 替换（保持列位置，已在其他列的 id 忽略）与移除；顶部可清空；失效 id 自动忽略并提示。移动端表容器横向滚动，首列 sticky。
+
+### 8.7 对局模式（阵容详情弹窗）
+- 详情页头图操作区「对局模式」按钮（`.bm-trigger`）打开 `createPortal` 全屏覆盖层（`role="dialog" aria-label="对局模式"`，z-index 2200，focus trap，Esc/X/遮罩关闭，关闭还原 body overflow）。
+- 前期/中期/后期 Tab；棋盘按官方 `stages` 站位（缺失回退 `lineup.board` 并标注），核心英雄/装备/合成路径、推荐强化符文（仅 `hexRec`）、升级节奏、搜牌节点（`parseRollEvents`，默认路线会标注“官方攻略未写明…按常规节奏提示”）、当前阶段操作建议（`analyzeLineup` 按阶段计算）都在一个紧凑面板内，桌面 2 列、移动端单列且站位图与装备优先。
+- 不改变路由，退出后详情页状态与滚动位置不变。
+
+### 8.8 版本解读（官方公告页顶部标签）
+- 位置：官方公告页 `/notices` 页头标题下方的 `.official-updates-tabs`，两个标签「公告」「版本解读」，默认公告；版本解读地址为 `/notices?tab=patches`，标签保留合法 `season` 参数；旧 `/patches` 地址重定向兼容。
+- 纯函数 `extractPatchNotes(notices, season)`：只解析 `ver`/`fix` 公告；按 `——英雄调整/羁绊调整/强化符文调整/装备调整` 及 `【优化与修复】` 分节；实体名精确匹配；只收录带箭头/比例/明确改动表述的行（每实体 ≤6 行）。方向只在文本有明确方向词时判为加强/削弱；数值升降本身不推断方向，无法确认标「调整」；修复需同时包含「修复」和已知实体名。关联官方阵容仅按官方数据计算（英雄登场、装备出现、羁绊激活、符文被推荐），不写强度结论。
+- 内容：方向筛选（全部/加强/削弱/调整/修复，带计数）、类型筛选（英雄/装备/羁绊/强化符文）、公告下拉、实体名搜索；每条保留公告标题（链到 `/notices?id=`）、发布时间、官网原文链接、改动原文行与关联官方阵容。meta 行显示条目数、来源公告数与关联赛季（如 `S20 棱彩音乐盛典`）。
+- 对齐：两个标签共用同一页头与居中 1080px 容器，页头说明文案为共享文案，正文 `.notices-meta` 与 `.patch-meta` 从相同 x/y 位置开始，切换标签不改变内容起始位置；顶部导航不再保留独立「版本解读」入口。
+
+### 8.9 移动端与全站交互补充
+- 移动端：`.app-main` 底部留白 `calc(70px + env(safe-area-inset-bottom))`；`.site-footer` 底部内边距收紧；底部固定元素（推荐结果条、对比 Dock）统一用 76px 安全气泡偏移；首页/顶栏品牌名在 ≤430px 仍显示「铲奕局」。
+- 重复信息收口：≤820px 隐藏阵容库 `.explorer-summary`、`.explorer-toolbar .filter-toggle`（只保留 `.filter-summary` 显示条件与数量）与 `.season-bar-right`（来源/同步只保留在页脚或页头）；页脚隐藏「数据来源」标签文字。
+- 全站交互统一：`a/button/input/select/textarea/summary/[role=button]` 160ms 过渡；`:focus-visible` 2px 品牌色描边；`button:disabled` / `[aria-disabled=true]` 降低透明度并禁止点击；弹层 `max-height: calc(100dvh - 24px)` + 内部滚动；长阵容名/长英雄名 `overflow-wrap: anywhere`；`prefers-reduced-motion` 关闭动效。
+- 骨架屏沿用 `loading.tsx`；新增页面均提供空状态（对比无选择、版本解读无可确认条目、推荐范围内无阵容）。
+
+### 8.10 第二轮检查清单增补
+1. 新增带筛选的页面：URL 参数 + 刷新恢复 + `replaceState` 不新增历史 + 浏览器前进/后退恢复（复用 `history-entry-search.ts`）。
+2. 白底上出现官方白色羁绊图标时，必须套 `--trait-icon-bg` 图标井。
+3. 版本相关文案按 8.2 表格区分含义。
+4. 移动端新增固定底部元素必须避开 `mobile-tabs`（bottom ≥ 76px + safe-area），并检查与 `CompareDock` 不重叠。
+5. 新增页面/弹层按 1920、1440、1280、768、390、375 宽度在浅色/深色下验证，无页面级横向溢出。
+6. 任何“匹配度/竞争/推荐理由”必须能从现有门店算法或官方字段追溯，禁止编造。
+7. 新增列表类交互的滚动恢复使用 `.app-main`（不是 window），跳转前同步保存。
+
+---
+
+## 9. 英雄页「需要解锁」信息结构（2026-12-16）
+
+对标 `https://jcc.suishou.icu/#/heroes` 的信息结构与交互，保持简单直接，不新增多层菜单：
+
+- **数据来源**：解锁条件不在腾讯官方 `chess.js` 中，来自第三方整理（金铲铲大数据 jcc.datatft.com，通过 `scripts/build-hero-unlocks.mjs` 映射到官方英雄池 id，输出 `public/data/hero-unlocks.json`）。页面和弹窗必须标注“解锁条件为第三方整理，非腾讯官方资料，以游戏内为准”；只有当前赛季 `mode19-s20` 有数据，旧赛季无数据时保持原有全部英雄视图。
+- **英雄页工具栏**：有解锁数据时显示分段筛选 `全部` / `需要解锁 N`（锁图标 + 数量）；`全部` 模式保留原有费用筛选；`需要解锁` 模式隐藏费用筛选，直接展示全部需要解锁的英雄卡。
+- **全部视图**：保留原有按费用分组的英雄卡；需要解锁的英雄在头像左上角显示小锁标记（`.hero-lock`），点击仍打开原有英雄详情弹窗。
+- **需要解锁视图**：三列卡片（≤1023px 两列、≤640px 单列），每张卡直接包含：
+  1. 头像（费用色描边）+ 名称 + `N 费 · 羁绊1 / 羁绊2`；
+  2. 解锁条件（锁图标 + 条件原文，`【关键词】` 用品牌色加粗，条件来自 `hero-unlocks.json`）；
+  3. `标记本局已解锁` 按钮：点击后变为 `本局已解锁`（浅绿底、`aria-pressed=true`、卡片边框变品牌色），状态按赛季存 `localStorage['yice:hero-unlocked:v1:<seasonSlug>']`，并弹出 Toast。该标记只是本机玩家自己的对局提示，不是账号数据。
+  4. 解锁卡片底部显示来源说明（链接到 jcc.datatft.com）。
+- **英雄详情弹窗**：打开需要解锁的英雄时，在属性区上方显示同款条件块（“需要解锁：…” + 来源说明），不另外增加按钮或二级页面。
+- **URL 状态**：`unlock=1` 作为英雄页筛选参数，与 `q`、`cost` 一起走现有图鉴 URL 同步/刷新/浏览器后退恢复逻辑；`需要解锁` 模式下不写 `cost`。
+- **真实费用（7 费）**：官方 `chess.js` 的 `price` 把 4 位英雄记成 5 费，实际为 7 费。`hero-unlocks.json` 同时保存 `cost`（真实费用）与 `slots`；英雄页的费用筛选按钮、分组、卡片角标、解锁卡、详情弹窗依次按真实费用渲染（`7 费英雄 4`：史密奇 / 洛 / 纳什男爵 / 娑娜），`cost=7` 可写入 URL 并在服务端恢复；`cost-7` 使用独立玫红配色（`--cost-color`、`cost-bg-7`、`cost-c7`）。全局英雄悬停提示同样应用该费用覆盖。推荐评分等其它模块仍使用官方 `cost` 字段，不改动算法口径。
+- **样式**：全部写在 `src/app/styles/hero-unlock.css`（卡片 8px、按钮 6px、条件文本 12.5px、使用 `--panel/--line/--ink/--ink-2/--muted/--accent/--accent-soft/--gold-text` 语义变量），深浅色均适配。

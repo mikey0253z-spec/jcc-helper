@@ -1,0 +1,252 @@
+/* ==========================================================================
+   英雄页：需要解锁的英雄（对标“全部 / 需要解锁”信息结构）
+   条件来自第三方整理，布局沿用全站卡片、圆角与语义变量
+   ========================================================================== */
+
+/* 7 费英雄（官方 chess.js 记为 5，实际为 7 费）：英雄页独立配色 */
+.cost-7 {
+  --cost-color: #d3538f;
+}
+
+.cost-h-name.cost-c7 {
+  color: #c23f7b;
+}
+
+.cost-bg-7 {
+  background: #d3538f;
+  color: #fff;
+}
+
+html[data-theme='dark'] .cost-h-name.cost-c7 {
+  color: #ef86b6;
+}
+
+.codex-toolbar .segmented button em {
+  margin-left: 2px;
+  font-size: 11px;
+  font-style: normal;
+  opacity: 0.75;
+}
+
+.unlock-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  align-items: stretch;
+}
+
+.unlock-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.unlock-card.is-done {
+  border-color: var(--accent);
+}
+
+.unlock-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.unlock-portrait {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border: 2px solid var(--cost-color, var(--line-strong));
+  border-radius: 8px;
+  background: var(--paper-2);
+}
+
+.unlock-portrait > img,
+.unlock-portrait > .img-fallback {
+  width: 100%;
+  height: 100%;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.unlock-title {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.unlock-title b {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  transition: color 0.16s ease;
+}
+
+.unlock-head:hover .unlock-title b,
+.unlock-head:focus-visible .unlock-title b {
+  color: var(--accent-dark);
+}
+
+.unlock-title small {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.5;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.unlock-cond {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  line-height: 1.65;
+}
+
+.unlock-cond > svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--gold-text);
+}
+
+.unlock-cond .trait-kw {
+  color: var(--accent-dark);
+  font-weight: 650;
+}
+
+.unlock-toggle {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 5px;
+  height: 28px;
+  margin-top: auto;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.unlock-toggle:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+}
+
+.unlock-toggle.is-on {
+  border-color: transparent;
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+  font-weight: 600;
+}
+
+.unlock-source {
+  margin: 14px 0 0;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.7;
+}
+
+.unlock-source a {
+  color: var(--accent-dark);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* 全部视图：需要解锁的英雄头像左上角小锁标记 */
+.hero-card-portrait .hero-lock {
+  position: absolute;
+  top: -6px;
+  left: -6px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--panel);
+  border-radius: 5px;
+  background: var(--ink-2);
+  color: var(--panel);
+}
+
+/* 英雄详情弹窗内的解锁条件 */
+.hero-unlock-note {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: 6px;
+  background: var(--panel-2);
+}
+
+.hero-unlock-note p {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.hero-unlock-note p > svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--accent-dark);
+}
+
+.hero-unlock-note .trait-kw {
+  color: var(--accent-dark);
+  font-weight: 650;
+}
+
+.hero-unlock-note small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+@media (max-width: 1023px) {
+  .unlock-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .unlock-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .unlock-card {
+    padding: 12px;
+  }
+}

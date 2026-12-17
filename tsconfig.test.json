@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM"],
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmit": false,
+    "outDir": "tests/.build",
+    "rootDir": "."
+  },
+  "include": [
+    "tests/**/*.ts",
+    "src/lib/lineup-search.ts",
+    "src/lib/recommend.ts",
+    "src/lib/display.ts",
+    "src/lib/types.ts"
+  ],
+  "exclude": ["tests/.build", "node_modules"]
+}

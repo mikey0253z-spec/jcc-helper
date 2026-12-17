@@ -1,0 +1,860 @@
+/* ==========================================================================
+   阵容对比（CompareButton / CompareDock / /compare 页面）
+   - 仅使用 .compare- 前缀的新类名，避免与既有样式冲突；
+   - 颜色全部走 theme.css / redesign.css / unified.css 的语义变量，深浅色自动适配；
+   - 由 src/app/layout.tsx 末尾引入（晚于 unified.css）。
+   ========================================================================== */
+
+/* ---------- CompareButton ---------- */
+
+.compare-btn {
+  transition:
+    background-color 0.16s ease,
+    color 0.16s ease,
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.compare-btn-text {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.compare-btn-text > svg {
+  flex: none;
+}
+
+.btn.btn-sm.compare-btn-text.is-on,
+.btn.btn-sm.compare-btn-text.is-on:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+}
+
+.btn.btn-sm.compare-btn-text.is-on:hover {
+  border-color: var(--accent-dark);
+}
+
+.compare-btn-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.compare-btn-icon:hover,
+.icon-action.compare-btn-icon:hover,
+.lineup-card-actions .compare-btn-icon:hover,
+.hl-actions .compare-btn-icon:hover,
+.hl-actions .lineup-card-actions .compare-btn-icon:hover {
+  background: var(--panel-2);
+  color: var(--ink);
+  border-color: transparent;
+}
+
+.compare-btn-icon.is-on,
+.compare-btn-icon.is-on:hover,
+.icon-action.compare-btn-icon.is-on,
+.icon-action.compare-btn-icon.is-on:hover,
+.lineup-card-actions .compare-btn-icon.is-on,
+.lineup-card-actions .compare-btn-icon.is-on:hover,
+.hl-actions .compare-btn-icon.is-on,
+.hl-actions .compare-btn-icon.is-on:hover,
+.hl-actions .lineup-card-actions .compare-btn-icon.is-on,
+.hl-actions .lineup-card-actions .compare-btn-icon.is-on:hover {
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+  border-color: transparent;
+}
+
+/* ---------- CompareDock ---------- */
+
+.compare-dock {
+  position: fixed;
+  left: 50%;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 8px 10px 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 10px 28px rgba(21, 34, 54, 0.14);
+  transform: translateX(-50%);
+  animation: compare-dock-in 0.18s ease both;
+}
+
+@keyframes compare-dock-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.compare-dock-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.compare-dock-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+}
+
+.compare-dock-text b {
+  color: var(--ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.compare-dock-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+.compare-dock-clear {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  padding: 0;
+  border-radius: 6px;
+}
+
+.compare-dock-go {
+  gap: 5px;
+  text-decoration: none;
+}
+
+/* 悬浮条出现时给滚动内容留出底部空间（CompareDock 由 AppShell 挂载）。 */
+body:has(.compare-dock) .app-main .page-content {
+  padding-bottom: 108px;
+}
+
+body:has(.compare-dock) .site-footer {
+  padding-bottom: 104px;
+}
+
+/* ---------- 对比页容器与页头 ---------- */
+
+.compare-page {
+  width: 100%;
+  max-width: 1120px;
+  min-width: 0;
+  margin: 0 auto;
+}
+
+.compare-page-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.compare-page-head > div {
+  min-width: 0;
+}
+
+.compare-page-head .btn {
+  flex: none;
+}
+
+.compare-page-back {
+  gap: 6px;
+  text-decoration: none;
+}
+
+/* ---------- 工具条 / 提示 / 空状态 ---------- */
+
+.compare-view {
+  width: 100%;
+  min-width: 0;
+}
+
+.compare-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin-bottom: 12px;
+}
+
+.compare-toolbar-info {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.compare-toolbar-info > svg {
+  flex: none;
+  color: var(--accent);
+}
+
+.compare-toolbar-info b {
+  color: var(--ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.compare-toolbar-season {
+  max-width: 260px;
+  overflow: hidden;
+  color: var(--ink-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.compare-stale-note {
+  color: var(--warn-text);
+  font-size: 11.5px;
+}
+
+.compare-toolbar-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.compare-back-link,
+.compare-clear-all {
+  gap: 6px;
+  text-decoration: none;
+}
+
+.compare-clear-all {
+  color: var(--ink-2);
+}
+
+.btn.btn-sm.compare-clear-all:hover:not(:disabled) {
+  border-color: var(--warn-line);
+  background: var(--warn-soft);
+  color: var(--warn-text);
+}
+
+.btn.btn-sm.compare-clear-all:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.compare-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--u-radius-card, 8px);
+  background: var(--accent-soft);
+  color: var(--ink-2);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.compare-hint-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.compare-hint-main > svg {
+  flex: none;
+  color: var(--accent-dark);
+}
+
+.compare-hint > a {
+  color: var(--accent-dark);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.compare-hint > a:hover {
+  text-decoration: underline;
+}
+
+.compare-empty {
+  gap: 10px;
+}
+
+.compare-empty > svg {
+  color: var(--muted-2);
+}
+
+.compare-empty p {
+  max-width: 460px;
+}
+
+.compare-empty-go {
+  margin-top: 4px;
+  text-decoration: none;
+}
+
+/* ---------- 对比表格 ---------- */
+
+.compare-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--line);
+  border-radius: var(--u-radius-card, 8px);
+  background: var(--panel);
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+.compare-table-wrap:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.compare-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.compare-table col.compare-col-label {
+  width: 120px;
+}
+
+.compare-table th,
+.compare-table td {
+  text-align: left;
+  vertical-align: top;
+}
+
+.compare-table thead th {
+  border-bottom: 1px solid var(--line);
+}
+
+.compare-table tbody th,
+.compare-table tbody td {
+  border-bottom: 1px solid var(--line);
+}
+
+.compare-table tbody tr:last-child th,
+.compare-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* 第一列字段名：横向滚动时固定在左侧。 */
+.compare-table .compare-corner,
+.compare-table .compare-row-label {
+  position: sticky;
+  left: 0;
+  border-right: 1px solid var(--line);
+}
+
+.compare-table .compare-corner {
+  z-index: 4;
+  width: 120px;
+  min-width: 120px;
+  padding: 12px;
+  background: var(--panel-2);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.compare-table .compare-row-label {
+  z-index: 2;
+  width: 120px;
+  min-width: 120px;
+  padding: 12px;
+  background: var(--panel);
+  box-shadow: 5px 0 10px -8px rgba(21, 34, 54, 0.28);
+  font-weight: 400;
+}
+
+.compare-row-label > span {
+  display: block;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.compare-row-label > small {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted-2);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+/* ---- 列表头 ---- */
+
+.compare-head-cell {
+  padding: 12px 14px;
+  background: var(--panel-2);
+  font-weight: 400;
+}
+
+.compare-head-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.compare-head-tag {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: 20px;
+  padding: 1px 6px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.compare-head-tag.is-empty {
+  background: var(--panel);
+  color: var(--muted);
+}
+
+.compare-name {
+  display: block;
+  margin-bottom: 10px;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color 0.15s ease;
+}
+
+.compare-name:hover {
+  color: var(--accent);
+}
+
+.compare-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.compare-select {
+  flex: 1 1 0%;
+  min-width: 0;
+  width: auto;
+  height: 30px;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition:
+    border-color 0.16s ease,
+    background-color 0.16s ease;
+}
+
+.compare-select:hover {
+  border-color: var(--line-strong);
+}
+
+.compare-select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.compare-remove {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--muted);
+}
+
+.compare-remove:hover {
+  border-color: var(--warn-line);
+  background: var(--warn-soft);
+  color: var(--warn-text);
+}
+
+/* ---- 数据单元 ---- */
+
+.compare-cell {
+  min-width: 0;
+  padding: 14px;
+  overflow-wrap: anywhere;
+}
+
+.compare-empty-mark {
+  color: var(--muted-2);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.compare-tag {
+  display: inline-block;
+  max-width: 100%;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.compare-tag.is-empty {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.compare-level {
+  display: inline-block;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.compare-guide {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  line-height: 1.75;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* ---- 英雄 / 装备 / 羁绊 / 符文小标签 ---- */
+
+.compare-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.compare-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.compare-sub {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.compare-hero-chip,
+.compare-trait-chip,
+.compare-item-chip,
+.compare-hex-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 2px 6px 2px 2px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: var(--panel-2);
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1.4;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.compare-hero-chip:hover {
+  border-color: var(--line-strong);
+}
+
+.compare-chip-avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  overflow: hidden;
+  border: 1px solid var(--edge, var(--line));
+  border-radius: 5px;
+  background: var(--paper-2);
+}
+
+.compare-chip-avatar > img,
+.compare-chip-avatar > .img-fallback {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 4px;
+  color: var(--muted);
+  font-size: 9px;
+  line-height: 1;
+  object-fit: cover;
+}
+
+.compare-trait-chip .compare-chip-avatar,
+.compare-item-chip .compare-chip-avatar,
+.compare-hex-chip .compare-chip-avatar {
+  width: 22px;
+  height: 22px;
+  border-color: transparent;
+  border-radius: 4px;
+  background: transparent;
+}
+
+.compare-chip-name {
+  min-width: 0;
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.compare-chip-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.compare-carry-tag {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  min-height: 18px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--gold-soft);
+  color: var(--gold-text);
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.compare-item-count {
+  margin-left: 2px;
+  color: var(--accent-dark);
+  font-style: normal;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- 口径说明 ---- */
+
+.compare-footnote {
+  margin: 12px 2px 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.75;
+}
+
+.compare-footnote ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.compare-footnote li + li {
+  margin-top: 2px;
+}
+
+.compare-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- 深色细部 ---------- */
+
+html[data-theme="dark"] .compare-dock {
+  border-color: var(--line-strong);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+html[data-theme="dark"] .compare-table .compare-row-label {
+  box-shadow: 5px 0 10px -8px rgba(0, 0, 0, 0.6);
+}
+
+/* ---------- 响应式 ---------- */
+
+@media (max-width: 820px) {
+  body:has(.compare-dock) .app-main .page-content {
+    padding-bottom: calc(154px + env(safe-area-inset-bottom));
+  }
+
+  body:has(.compare-dock) .site-footer {
+    padding-bottom: calc(156px + env(safe-area-inset-bottom));
+  }
+
+  .compare-dock {
+    right: 12px;
+    bottom: calc(76px + env(safe-area-inset-bottom));
+    left: 12px;
+    width: auto;
+    max-width: none;
+    padding: 8px 10px 8px 12px;
+    gap: 8px;
+    transform: none;
+  }
+
+  .compare-dock-text {
+    font-size: 12.5px;
+  }
+
+  .compare-toolbar {
+    align-items: flex-start;
+  }
+
+  .compare-toolbar-actions {
+    width: 100%;
+  }
+
+  .compare-toolbar-actions .btn {
+    flex: 1 1 0;
+  }
+
+  .compare-toolbar-season {
+    max-width: 180px;
+  }
+
+  .compare-table .compare-corner,
+  .compare-table .compare-row-label {
+    padding: 10px 8px;
+  }
+
+  .compare-head-cell {
+    padding: 10px 10px 12px;
+  }
+
+  .compare-cell {
+    padding: 12px 10px;
+  }
+
+  .compare-name {
+    font-size: 14px;
+  }
+
+  .compare-select {
+    height: 32px;
+  }
+
+  .compare-remove {
+    width: 32px;
+    height: 32px;
+  }
+
+  .compare-footnote {
+    font-size: 11.5px;
+  }
+}
+
+@media (max-width: 430px) {
+  .compare-dock {
+    padding: 7px 8px 7px 10px;
+  }
+
+  .compare-dock-icon {
+    width: 24px;
+    height: 24px;
+  }
+
+  .compare-dock-go {
+    padding-right: 9px;
+    padding-left: 9px;
+  }
+
+  .compare-chip-name {
+    max-width: 88px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .compare-dock {
+    animation: none;
+  }
+
+  .compare-btn,
+  .compare-name,
+  .compare-hero-chip,
+  .compare-trait-chip,
+  .compare-item-chip,
+  .compare-hex-chip {
+    transition: none;
+  }
+}

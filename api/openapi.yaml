@@ -1,0 +1,1656 @@
+openapi: 3.1.0
+info:
+  title: 铲奕局 API
+  version: 1.0.0
+  description: |
+    金铲铲阵容助手「铲奕局」的 REST API 契约基线。
+
+    通用约定：
+    - 基础路径 `/api/v1`；请求与响应均为 JSON（埋点批量接口额外接受 `text/plain` 包裹的 JSON）。
+    - 时间使用 ISO 8601 UTC；ID 为字符串。
+    - 列表使用游标分页：`cursor` + `limit`，响应含 `nextCursor`。
+    - 错误统一为 `{ "error": { "code", "message", "requestId", "details?" } }`。
+    - Web 端使用 HttpOnly Cookie `yc_session`（下称 cookieAuth）；写请求同时携带 `X-CSRF-Token`。
+    - App 端使用 `Authorization: Bearer <accessToken>`，刷新令牌存安全存储。
+    - 写接口可携带 `Idempotency-Key`；同步操作另有 `opId` 去重。
+    - 公开读接口的缓存策略由响应头声明；用户相关响应一律 `Cache-Control: no-store`。
+  contact:
+    name: 铲奕局项目组
+servers:
+  - url: https://api.example.com
+    description: 生产（占位域名）
+  - url: http://localhost:3001
+    description: 本地开发
+tags:
+  - name: Content
+    description: 赛季、阵容、图鉴、搜索
+  - name: Tools
+    description: 推荐、赔率、求解器
+  - name: Notices
+    description: 官方公告
+  - name: Codes
+    description: 热门阵容码与投票
+  - name: Auth
+    description: 邮箱验证码、密码、会话
+  - name: Account
+    description: 个人资料、同步、消息
+  - name: Events
+    description: 反馈、匿名埋点、客户端发布
+  - name: Admin
+    description: 后台管理接口
+paths:
+  /api/v1/seasons:
+    get:
+      tags: [Content]
+      summary: 赛季列表
+      operationId: listSeasons
+      responses:
+        "200":
+          description: 赛季列表，当前赛季排在最前
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Season"
+
+  /api/v1/lineups:
+    get:
+      tags: [Content]
+      summary: 阵容库
+      operationId: listLineups
+      parameters:
+        - $ref: "#/components/parameters/SeasonId"
+        - name: q
+          in: query
+          schema: { type: string, maxLength: 60 }
+          description: 阵容、英雄、羁绊关键词；支持拼音、首字母、别名
+        - name: source
+          in: query
+          schema: { type: string, enum: [official, dataj, curated] }
+        - name: tier
+          in: query
+          schema: { type: string, enum: [S, A, B, C, D] }
+        - name: tag
+          in: query
+          schema: { type: string }
+        - name: trait
+          in: query
+          schema: { type: string }
+        - name: sort
+          in: query
+          schema: { type: string, enum: [default, top4, top1, avg], default: default }
+        - name: cursor
+          in: query
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        "200":
+          description: 阵容分页
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LineupPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /api/v1/lineups/{slug}:
+    get:
+      tags: [Content]
+      summary: 阵容详情
+      operationId: getLineup
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 阵容详情（含结构化攻略、棋盘、阶段、统计）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LineupDetail"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/codex/{kind}:
+    get:
+      tags: [Content]
+      summary: 图鉴数据
+      operationId: getCodex
+      parameters:
+        - name: kind
+          in: path
+          required: true
+          schema: { type: string, enum: [champions, traits, items, augments] }
+        - $ref: "#/components/parameters/SeasonId"
+        - name: q
+          in: query
+          schema: { type: string, maxLength: 60 }
+      responses:
+        "200":
+          description: 指定类别的图鉴数据
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CodexResponse"
+
+  /api/v1/search:
+    get:
+      tags: [Content]
+      summary: 全站搜索
+      operationId: searchAll
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 60 }
+        - name: type
+          in: query
+          schema: { type: string, enum: [all, lineup, champion, trait, item, augment, notice, code], default: all }
+        - name: seasonId
+          in: query
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50, default: 10 }
+      responses:
+        "200":
+          description: 分组搜索结果
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SearchResponse"
+
+  /api/v1/recommendations:
+    post:
+      tags: [Tools]
+      summary: 智能推荐与作战卡
+      operationId: createRecommendations
+      description: 客户端可用同一算法包本地计算；该接口用于多端一致性校验、权重灰度与大数据量场景。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecommendationRequest"
+      responses:
+        "200":
+          description: 推荐结果与评分拆解
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecommendationResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /api/v1/tools/odds:
+    post:
+      tags: [Tools]
+      summary: D 牌概率计算
+      operationId: calculateOdds
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OddsRequest"
+      responses:
+        "200":
+          description: 概率、期望花费与预算对比
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OddsResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /api/v1/tools/smeech-solve:
+    post:
+      tags: [Tools]
+      summary: 史密奇 9 羁绊求解（服务端增强）
+      operationId: solveSmeech
+      description: 客户端 Worker 提供即时近似解；本接口用于复杂局面的精确验证或离线预计算，按主体限流。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SmeechSolveRequest"
+      responses:
+        "200":
+          description: 求解结果
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SmeechSolveResponse"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /api/v1/notices:
+    get:
+      tags: [Notices]
+      summary: 官方公告列表
+      operationId: listNotices
+      parameters:
+        - name: category
+          in: query
+          schema: { type: string, enum: [all, ver, fix, maint, other], default: all }
+        - name: q
+          in: query
+          schema: { type: string, maxLength: 60 }
+        - name: cursor
+          in: query
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+      responses:
+        "200":
+          description: 公告分页
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NoticePage"
+
+  /api/v1/notices/{id}:
+    get:
+      tags: [Notices]
+      summary: 公告详情
+      operationId: getNotice
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 已清洗的公告正文
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NoticeDetail"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/codes:
+    get:
+      tags: [Codes]
+      summary: 热门阵容码榜单快照
+      operationId: listCodes
+      parameters:
+        - name: seasonId
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: 排行快照（约每 3 小时更新）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CodeBoard"
+
+  /api/v1/codes/{id}/vote:
+    put:
+      tags: [Codes]
+      summary: 给阵容码投票或取消
+      operationId: voteCode
+      security:
+        - {}
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/CsrfToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VoteRequest"
+      responses:
+        "200":
+          description: 投票后的聚合计数
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VoteResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /api/v1/auth/otp/request:
+    post:
+      tags: [Auth]
+      summary: 发送邮箱验证码
+      operationId: requestOtp
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OtpRequest"
+      responses:
+        "202":
+          description: 已接受发送请求（不暴露邮箱是否存在）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OtpRequestResponse"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /api/v1/auth/otp/verify:
+    post:
+      tags: [Auth]
+      summary: 验证码登录或自动注册
+      operationId: verifyOtp
+      parameters:
+        - $ref: "#/components/parameters/CsrfToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OtpVerifyRequest"
+      responses:
+        "200":
+          description: 登录成功；Web 设置会话 Cookie，App 返回令牌
+          headers:
+            Set-Cookie:
+              schema: { type: string }
+              description: Web 端会话 Cookie（HttpOnly; Secure; SameSite=Lax）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /api/v1/auth/password/login:
+    post:
+      tags: [Auth]
+      summary: 密码登录
+      operationId: loginWithPassword
+      parameters:
+        - $ref: "#/components/parameters/CsrfToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordLoginRequest"
+      responses:
+        "200":
+          description: 登录成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /api/v1/auth/password:
+    post:
+      tags: [Auth]
+      summary: 设置或修改密码
+      operationId: setPassword
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CsrfToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password: { type: string, minLength: 8, maxLength: 128 }
+      responses:
+        "204":
+          description: 密码已更新，其他会话已撤销
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /api/v1/auth/logout:
+    post:
+      tags: [Auth]
+      summary: 退出当前会话或全部会话
+      operationId: logout
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CsrfToken"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                all: { type: boolean, default: false }
+      responses:
+        "204":
+          description: 已退出并清除 Cookie
+
+  /api/v1/me:
+    get:
+      tags: [Account]
+      summary: 当前用户
+      operationId: getMe
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        "200":
+          description: 个人资料
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    patch:
+      tags: [Account]
+      summary: 更新昵称与偏好
+      operationId: updateMe
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CsrfToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nickname: { type: [string, "null"], maxLength: 12 }
+                preferences:
+                  type: object
+                  additionalProperties: true
+      responses:
+        "200":
+          description: 更新后的资料
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /api/v1/me/delete:
+    post:
+      tags: [Account]
+      summary: 注销账号
+      operationId: deleteMe
+      description: 需先通过 `purpose=delete` 获取验证码；确认后软删除、撤销所有会话，按隐私政策到期清理。
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CsrfToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: { type: string, pattern: "^[0-9]{6}$" }
+      responses:
+        "204":
+          description: 已注销并清除 Cookie
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /api/v1/me/sessions:
+    get:
+      tags: [Account]
+      summary: 登录设备列表
+      operationId: listSessions
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        "200":
+          description: 会话列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/SessionInfo"
+
+  /api/v1/me/sessions/{sessionId}:
+    delete:
+      tags: [Account]
+      summary: 撤销指定会话
+      operationId: revokeSession
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "204":
+          description: 已撤销
+
+  /api/v1/sync/push:
+    post:
+      tags: [Account]
+      summary: 推送本机变更
+      operationId: pushSync
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CsrfToken"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SyncPushRequest"
+      responses:
+        "200":
+          description: 服务端合并结果
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncPushResponse"
+        "409":
+          description: 部分操作存在冲突，响应中带服务端较新版本
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncPushResponse"
+
+  /api/v1/sync/pull:
+    post:
+      tags: [Account]
+      summary: 增量拉取服务端变更
+      operationId: pullSync
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CsrfToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SyncPullRequest"
+      responses:
+        "200":
+          description: 增量条目与新游标
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncPullResponse"
+
+  /api/v1/inbox:
+    get:
+      tags: [Account]
+      summary: 站内消息
+      operationId: listInbox
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: cursor
+          in: query
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+      responses:
+        "200":
+          description: 消息列表与未读数
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InboxResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /api/v1/inbox/read:
+    post:
+      tags: [Account]
+      summary: 标记消息已读
+      operationId: markInboxRead
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CsrfToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InboxReadRequest"
+      responses:
+        "200":
+          description: 更新后的未读数
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [unreadCount]
+                properties:
+                  unreadCount: { type: integer, minimum: 0 }
+
+  /api/v1/feedback:
+    post:
+      tags: [Events]
+      summary: 提交反馈
+      operationId: createFeedback
+      security:
+        - {}
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/CsrfToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FeedbackRequest"
+      responses:
+        "201":
+          description: 已接收
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, id]
+                properties:
+                  ok: { type: boolean, const: true }
+                  id: { type: string }
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /api/v1/events/batch:
+    post:
+      tags: [Events]
+      summary: 匿名事件批量上报
+      operationId: ingestEvents
+      description: 同时接受 `application/json` 与 `text/plain`（后者内容为 JSON 字符串，用于减少跨域预检）。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyticsBatch"
+          text/plain:
+            schema:
+              type: string
+              description: 与 AnalyticsBatch 一致的 JSON 文本
+      responses:
+        "202":
+          description: 已接收（幂等按 anonymousId+批次内序号）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accepted: { type: integer }
+                  rejected: { type: integer }
+        "413":
+          description: 批次过大
+
+  /api/v1/app/releases:
+    get:
+      tags: [Events]
+      summary: 客户端版本清单
+      operationId: getAppReleases
+      parameters:
+        - name: channel
+          in: query
+          schema: { type: string, enum: [web, android, ios] }
+      responses:
+        "200":
+          description: 当前有效版本
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppReleaseResponse"
+
+  /api/v1/admin/ingest-runs:
+    get:
+      tags: [Admin]
+      summary: 抓取运行记录
+      operationId: adminListIngestRuns
+      security:
+        - adminAuth: []
+      parameters:
+        - name: sourceId
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: string, enum: [running, success, failed, blocked] }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        "200":
+          description: 运行记录列表
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+    post:
+      tags: [Admin]
+      summary: 手动触发抓取
+      operationId: adminTriggerIngest
+      security:
+        - adminAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sourceId]
+              properties:
+                sourceId: { type: string }
+                targetKey: { type: string }
+                force: { type: boolean, default: false }
+      responses:
+        "202":
+          description: 已入队
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  jobId: { type: string }
+
+  /api/v1/admin/codes:
+    post:
+      tags: [Admin]
+      summary: 新增阵容码
+      operationId: adminCreateCode
+      security:
+        - adminAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminCodeUpsert"
+      responses:
+        "201":
+          description: 已创建
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CodeEntry"
+
+  /api/v1/admin/codes/{id}:
+    patch:
+      tags: [Admin]
+      summary: 修改/上下架阵容码
+      operationId: adminUpdateCode
+      security:
+        - adminAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminCodeUpsert"
+      responses:
+        "200":
+          description: 已更新
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CodeEntry"
+
+  /api/v1/admin/messages:
+    post:
+      tags: [Admin]
+      summary: 发送站内消息
+      operationId: adminSendMessage
+      security:
+        - adminAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminMessageRequest"
+      responses:
+        "201":
+          description: 已发送
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: string }
+                  recipientCount: { type: integer }
+
+  /api/v1/admin/feedback/{id}:
+    patch:
+      tags: [Admin]
+      summary: 更新反馈工单
+      operationId: adminUpdateFeedback
+      security:
+        - adminAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status: { type: string, enum: [new, triaged, replied, closed] }
+                adminNote: { type: string }
+                reply: { type: string, description: 填写后生成站内消息回复用户 }
+      responses:
+        "200":
+          description: 已更新
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+
+  /api/v1/admin/releases:
+    post:
+      tags: [Admin]
+      summary: 发布客户端版本
+      operationId: adminCreateRelease
+      security:
+        - adminAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [channel, version, build, url, sha256]
+              properties:
+                channel: { type: string, enum: [web, android, ios] }
+                version: { type: string }
+                build: { type: integer, minimum: 0 }
+                url: { type: string, format: uri }
+                sha256: { type: string, pattern: "^[a-f0-9]{64}$" }
+                minShell: { type: integer }
+                notes: { type: array, items: { type: string } }
+                rollout: { type: integer, minimum: 0, maximum: 100, default: 100 }
+      responses:
+        "201":
+          description: 已创建发布记录
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: yc_session
+      description: Web 端 HttpOnly 会话 Cookie；写请求同时校验 X-CSRF-Token。
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: App 端短期访问令牌；刷新令牌存 Capacitor Secure Storage。
+    adminAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: 后台独立会话；启用 RBAC 与 2FA。
+  parameters:
+    SeasonId:
+      name: seasonId
+      in: query
+      required: true
+      schema: { type: string }
+      description: 内部赛季标识，例如 `s20-mode19`。
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      schema: { type: string, maxLength: 80 }
+      description: 客户端生成的唯一键；同一键重复提交返回首次结果。
+    CsrfToken:
+      name: X-CSRF-Token
+      in: header
+      required: false
+      schema: { type: string }
+      description: Cookie 会话的写请求必带；Bearer 会话可省略。
+  responses:
+    BadRequest:
+      description: 请求参数有误
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+    Unauthorized:
+      description: 尚未登录或会话已失效
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+    NotFound:
+      description: 资源不存在或已下架
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+    TooManyRequests:
+      description: 触发限流
+      headers:
+        Retry-After:
+          schema: { type: integer }
+          description: 建议等待秒数
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+  schemas:
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, requestId]
+          properties:
+            code: { type: string, example: AUTH_OTP_EXPIRED }
+            message: { type: string, example: 验证码已过期 }
+            requestId: { type: string }
+            details: {}
+          additionalProperties: true
+    Season:
+      type: object
+      required: [id, gameMode, seasonCode, name, isCurrent, dataVersion]
+      properties:
+        id: { type: string, example: s20-mode19 }
+        gameMode: { type: string, example: "19" }
+        seasonCode: { type: string, example: S20 }
+        name: { type: string, example: 棱彩音乐盛典 }
+        isCurrent: { type: boolean }
+        dataVersion: { type: [string, "null"] }
+        fetchedAt: { type: [string, "null"], format: date-time }
+        sourceIds:
+          type: object
+          additionalProperties: { type: string }
+    Stats:
+      type: object
+      required: [source, gameVersion, sampleCount]
+      properties:
+        source: { type: string, example: dataj }
+        gameVersion: { type: string, example: "19.1a" }
+        sampleCount: { type: integer, minimum: 0 }
+        top4Rate: { type: [number, "null"], minimum: 0, maximum: 100 }
+        top1Rate: { type: [number, "null"], minimum: 0, maximum: 100 }
+        avgPlacement: { type: [number, "null"], minimum: 0, maximum: 9 }
+        pickRate: { type: [number, "null"], minimum: 0, maximum: 100 }
+        placementDistribution: { type: [array, "null"], items: { type: number } }
+        tier: { type: [string, "null"], enum: [S, A, B, C, D, null] }
+        updatedAt: { type: [string, "null"], format: date-time }
+    BoardUnit:
+      type: object
+      required: [championId, row, col, items]
+      properties:
+        championId: { type: string }
+        row: { type: integer, minimum: 1, maximum: 4 }
+        col: { type: integer, minimum: 1, maximum: 7 }
+        items: { type: array, items: { type: string } }
+        star: { type: [integer, "null"], minimum: 1, maximum: 3 }
+        carry: { type: boolean }
+    LineupSummary:
+      type: object
+      required: [id, slug, seasonId, source, title, units, carries]
+      properties:
+        id: { type: string, format: uuid }
+        slug: { type: string }
+        seasonId: { type: string }
+        source: { type: string, enum: [official, dataj, curated] }
+        title: { type: string }
+        shortName: { type: string }
+        tier: { type: [string, "null"], enum: [S, A, B, C, D, null] }
+        difficultyTag: { type: [string, "null"] }
+        tagName: { type: [string, "null"] }
+        shareCode: { type: [string, "null"] }
+        carries: { type: array, items: { type: string } }
+        units:
+          type: array
+          items:
+            $ref: "#/components/schemas/BoardUnit"
+        stats:
+          oneOf:
+            - $ref: "#/components/schemas/Stats"
+            - { type: "null" }
+        updatedAt: { type: string, format: date-time }
+    LineupPage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/LineupSummary"
+        nextCursor: { type: [string, "null"] }
+        dataVersion: { type: [string, "null"] }
+    LineupDetail:
+      allOf:
+        - $ref: "#/components/schemas/LineupSummary"
+        - type: object
+          properties:
+            subtitle: { type: string }
+            seasonName: { type: string }
+            authorName: { type: [string, "null"] }
+            authorAvatarUrl: { type: [string, "null"] }
+            gameVersion: { type: [string, "null"] }
+            shareCodeSource: { type: [string, "null"] }
+            guide:
+              type: object
+              additionalProperties: true
+              description: 结构化运营攻略，例如 early、rollPlan、position、enemy、augment、equipment。
+            stages:
+              type: array
+              items:
+                type: object
+                additionalProperties: true
+            threeStar: { type: array, items: { type: string } }
+            replacements:
+              type: array
+              items:
+                type: object
+                additionalProperties: true
+            hexRecommended: { type: array, items: { type: string } }
+            hexAlternatives: { type: array, items: { type: string } }
+            equipmentOrder: { type: array, items: { type: string } }
+            carryItemsMain: { type: array, items: { type: string } }
+            carryItemsBackup: { type: array, items: { type: string } }
+            compExtras:
+              type: object
+              additionalProperties: true
+              description: 海克斯实战表现、对局变体等按需加载的附加数据。
+    CodexResponse:
+      type: object
+      required: [kind, dataVersion]
+      properties:
+        kind: { type: string, enum: [champions, traits, items, augments] }
+        dataVersion: { type: [string, "null"] }
+        champions: { type: array, items: { type: object, additionalProperties: true } }
+        traits: { type: array, items: { type: object, additionalProperties: true } }
+        items: { type: array, items: { type: object, additionalProperties: true } }
+        augments: { type: array, items: { type: object, additionalProperties: true } }
+    SearchResponse:
+      type: object
+      required: [query, groups]
+      properties:
+        query: { type: string }
+        groups:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: object
+              additionalProperties: true
+    RecommendationState:
+      type: object
+      required: [stage]
+      properties:
+        stage: { type: integer, minimum: 1, maximum: 7 }
+        round: { type: string, example: "4-1" }
+        level: { type: integer, minimum: 1, maximum: 10 }
+        gold: { type: integer, minimum: 0 }
+        hp: { type: integer, minimum: 0, maximum: 150 }
+        streak: { type: string, enum: [none, win, loss] }
+        champions:
+          type: array
+          items:
+            type: object
+            required: [championId]
+            properties:
+              championId: { type: string }
+              star: { type: integer, minimum: 1, maximum: 3 }
+        items:
+          type: object
+          additionalProperties: { type: integer, minimum: 0, maximum: 99 }
+          description: itemId → 持有数量（散件与成装分开计）
+        augments: { type: array, items: { type: string } }
+        unlockedChampions: { type: array, items: { type: string } }
+        emblems:
+          type: object
+          additionalProperties: { type: integer, minimum: 0, maximum: 20 }
+        ensembleId: { type: [string, "null"] }
+        plannedLineupIds: { type: array, maxItems: 4, items: { type: string } }
+        mode: { type: string, enum: [plan, all], default: all }
+    RecommendationRequest:
+      type: object
+      required: [seasonId, state]
+      properties:
+        seasonId: { type: string }
+        algorithmVersion: { type: [string, "null"] }
+        state:
+          $ref: "#/components/schemas/RecommendationState"
+        limit: { type: integer, minimum: 1, maximum: 20, default: 5 }
+    RecommendationReason:
+      type: object
+      required: [kind, text]
+      properties:
+        kind: { type: string, enum: [hero, item, augment, meta, unlock, stage] }
+        text: { type: string }
+    RecommendationResult:
+      type: object
+      required: [lineupId, title, score, components, reasons]
+      properties:
+        lineupId: { type: string }
+        title: { type: string }
+        score: { type: number, minimum: 0, maximum: 1 }
+        components: { type: object, additionalProperties: { type: number } }
+        reasons:
+          type: array
+          items:
+            $ref: "#/components/schemas/RecommendationReason"
+        gaps:
+          type: object
+          properties:
+            champions: { type: array, items: { type: string } }
+            items: { type: array, items: { type: string } }
+            components: { type: array, items: { type: string } }
+        nextBest:
+          oneOf:
+            - type: object
+              properties:
+                text: { type: string }
+                delta: { type: number }
+            - { type: "null" }
+        battle:
+          type: object
+          additionalProperties: true
+          description: 作战卡：当前动作、装备优先级、拿牌优先级、阶段路线、风险提示。
+    RecommendationResponse:
+      type: object
+      required: [algorithmVersion, results]
+      properties:
+        algorithmVersion: { type: string }
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/RecommendationResult"
+        commonNeeds:
+          oneOf:
+            - type: object
+              additionalProperties: true
+            - { type: "null" }
+    OddsRequest:
+      type: object
+      required: [seasonId, level, championId, have, gold]
+      properties:
+        seasonId: { type: string }
+        level: { type: integer, minimum: 2, maximum: 10 }
+        championId: { type: string }
+        have: { type: integer, minimum: 0, maximum: 9 }
+        takenTarget: { type: integer, minimum: 0, default: 0 }
+        takenSame: { type: integer, minimum: 0, default: 0 }
+        gold: { type: integer, minimum: 0, maximum: 500 }
+        goal: { type: string, enum: [twoStar, threeStar], default: threeStar }
+        drawModel: { type: string, enum: [withReplacement, withoutReplacement], default: withReplacement }
+        locked: { type: boolean, default: false, description: 预留：锁商店策略 }
+    OddsResponse:
+      type: object
+      required: [rate, cost, p2, p3, expectedGold2, expectedGold3, budgets, assumptions]
+      properties:
+        rate: { type: number, minimum: 0, maximum: 1 }
+        cost: { type: integer, minimum: 1, maximum: 5 }
+        copiesPerChampion: { type: integer }
+        p2: { type: number, minimum: 0, maximum: 1 }
+        p3: { type: number, minimum: 0, maximum: 1 }
+        expectedGold2: { type: [number, "null"] }
+        expectedGold3: { type: [number, "null"] }
+        budgets:
+          type: array
+          items:
+            type: object
+            properties:
+              gold: { type: integer }
+              p2: { type: number }
+              p3: { type: number }
+        shopTable:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+          description: 可选：各等级商店概率与卡池
+        assumptions:
+          type: array
+          items: { type: string }
+        algorithmVersion: { type: string }
+    SmeechSolveRequest:
+      type: object
+      required: [seasonId, level, mode, owned]
+      properties:
+        seasonId: { type: string }
+        level: { type: integer, minimum: 7, maximum: 10 }
+        mode: { type: string, enum: [fill, pivot] }
+        owned:
+          type: array
+          items:
+            type: object
+            required: [championId]
+            properties:
+              championId: { type: string }
+              star: { type: integer, minimum: 1, maximum: 3 }
+              lock: { type: boolean, default: false }
+        emblems: { type: object, additionalProperties: { type: integer, minimum: 0 } }
+        spatula: { type: integer, minimum: 0, default: 0 }
+        pan: { type: integer, minimum: 0, default: 0 }
+        ensembleId: { type: [string, "null"] }
+        sort: { type: string, enum: [effort, strength], default: effort }
+        buyStar: { type: integer, minimum: 1, maximum: 3, default: 2 }
+        targetTraits: { type: integer, minimum: 1, maximum: 12, default: 9 }
+    SmeechSolveResponse:
+      type: object
+      required: [algorithmVersion, results, truncated]
+      properties:
+        algorithmVersion: { type: string }
+        truncated: { type: boolean, description: true 表示预算用尽，结果为当前最优近似解 }
+        relaxed: { type: boolean, description: true 表示放开了锁定核心后求得备选 }
+        results:
+          type: array
+          items:
+            type: object
+            properties:
+              units: { type: array, items: { type: object, additionalProperties: true } }
+              buy: { type: array, items: { type: string } }
+              sell: { type: array, items: { type: string } }
+              activeTraits: { type: array, items: { type: string } }
+              emblems: { type: array, items: { type: object, additionalProperties: true } }
+              score: { type: number }
+              slotsUsed: { type: integer }
+    NoticeSummary:
+      type: object
+      required: [id, title, category, publishedAt]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        category: { type: string, enum: [ver, fix, maint, other] }
+        summary: { type: string }
+        publishedAt: { type: string, format: date-time }
+        isNew: { type: boolean }
+    NoticeDetail:
+      allOf:
+        - $ref: "#/components/schemas/NoticeSummary"
+        - type: object
+          required: [html, sourceUrl]
+          properties:
+            html: { type: string, description: 服务端按白名单清洗后的正文 }
+            sourceUrl: { type: string, format: uri }
+            fetchedAt: { type: string, format: date-time }
+    NoticePage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/NoticeSummary"
+        nextCursor: { type: [string, "null"] }
+        updatedAt: { type: string, format: date-time }
+    CodeEntry:
+      type: object
+      required: [id, name, code, total, counts, rank, isActive]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        code: { type: string }
+        seasonId: { type: [string, "null"] }
+        season: { type: [string, "null"] }
+        pinyin: { type: string }
+        initials: { type: string }
+        total: { type: integer, minimum: 0 }
+        counts:
+          type: array
+          minItems: 5
+          maxItems: 5
+          items: { type: integer, minimum: 0 }
+          description: 五档票数，依次为 1 夯爆了 … 5 拉完了
+        avg: { type: [number, "null"] }
+        score: { type: [number, "null"] }
+        rank: { type: integer, minimum: 1 }
+        isActive: { type: boolean }
+    CodeBoard:
+      type: object
+      required: [updatedAt, items]
+      properties:
+        updatedAt: { type: string, format: date-time }
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CodeEntry"
+        down: { type: boolean, description: true 表示榜单维护中，前端展示维护状态 }
+    VoteRequest:
+      type: object
+      required: [value]
+      properties:
+        value:
+          oneOf:
+            - type: integer
+              minimum: 1
+              maximum: 5
+            - type: "null"
+          description: 1–5 为投票；null 取消本人投票
+        anonymousId: { type: [string, "null"], format: uuid }
+    VoteResponse:
+      type: object
+      required: [ok, id, counts, total, myVote]
+      properties:
+        ok: { type: boolean, const: true }
+        id: { type: integer }
+        counts:
+          type: array
+          minItems: 5
+          maxItems: 5
+          items: { type: integer }
+        total: { type: integer }
+        myVote: { type: [integer, "null"], minimum: 1, maximum: 5 }
+    OtpRequest:
+      type: object
+      required: [email, purpose]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        purpose: { type: string, enum: [login, delete], default: login }
+    OtpRequestResponse:
+      type: object
+      required: [accepted]
+      properties:
+        accepted: { type: boolean, const: true }
+        retryAfterSeconds: { type: integer, minimum: 1, example: 60 }
+    OtpVerifyRequest:
+      type: object
+      required: [email, code, agree]
+      properties:
+        email: { type: string, format: email }
+        code: { type: string, pattern: "^[0-9]{6}$" }
+        agree: { type: boolean, const: true }
+        channel: { type: string, enum: [web, pwa, app], default: web }
+        anonymousId: { type: [string, "null"], format: uuid }
+    PasswordLoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, minLength: 1, maxLength: 128 }
+        channel: { type: string, enum: [web, pwa, app], default: web }
+    User:
+      type: object
+      required: [id, email, nickname, hasPassword]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        nickname: { type: [string, "null"] }
+        hasPassword: { type: boolean }
+        createdAt: { type: string, format: date-time }
+    AuthResult:
+      type: object
+      required: [user, expiresIn, isNew]
+      properties:
+        user: { $ref: "#/components/schemas/User" }
+        expiresIn: { type: integer, description: 会话/访问令牌有效秒数 }
+        isNew: { type: boolean }
+        accessToken: { type: [string, "null"], description: App 渠道返回；Web 走 Cookie }
+        refreshToken: { type: [string, "null"], description: App 渠道返回；Web 走 Cookie }
+    MeResponse:
+      type: object
+      required: [user, preferences]
+      properties:
+        user: { $ref: "#/components/schemas/User" }
+        preferences: { type: object, additionalProperties: true }
+        createdAt: { type: string, format: date-time }
+    SessionInfo:
+      type: object
+      required: [id, current]
+      properties:
+        id: { type: string, format: uuid }
+        current: { type: boolean }
+        channel: { type: string, enum: [web, pwa, app] }
+        userAgent: { type: [string, "null"] }
+        lastSeenAt: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+    SyncOperation:
+      type: object
+      required: [opId, kind, itemId, state, clientTs]
+      properties:
+        opId: { type: string, format: uuid }
+        kind: { type: string, enum: [fav_lineup, plan_lineup, unlocked_champion, fav_code] }
+        itemId: { type: string }
+        seasonId: { type: string, default: "" }
+        state: { type: boolean, description: false 表示取消/删除的墓碑 }
+        clientTs: { type: integer, minimum: 0, description: 校准后的客户端毫秒时间戳 }
+    SyncPushRequest:
+      type: object
+      required: [operations]
+      properties:
+        operations:
+          type: array
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/SyncOperation"
+        clockOffsetMs: { type: integer, default: 0 }
+    SyncItem:
+      type: object
+      required: [kind, itemId, seasonId, state, clientTs, serverRev]
+      properties:
+        kind: { type: string, enum: [fav_lineup, plan_lineup, unlocked_champion, fav_code] }
+        itemId: { type: string }
+        seasonId: { type: string }
+        state: { type: boolean }
+        clientTs: { type: integer }
+        serverRev: { type: integer }
+        updatedAt: { type: string, format: date-time }
+    SyncPushResponse:
+      type: object
+      required: [results, cursor, serverTime]
+      properties:
+        results:
+          type: array
+          items:
+            type: object
+            required: [opId, applied]
+            properties:
+              opId: { type: string, format: uuid }
+              applied: { type: boolean, description: false 表示被服务端较新版本覆盖或重复操作 }
+              item:
+                oneOf:
+                  - $ref: "#/components/schemas/SyncItem"
+                  - { type: "null" }
+        cursor: { type: integer, description: 本次推送后应使用的新游标 }
+        serverTime: { type: string, format: date-time }
+    SyncPullRequest:
+      type: object
+      required: [cursor]
+      properties:
+        cursor: { type: integer, minimum: 0, default: 0 }
+        limit: { type: integer, minimum: 1, maximum: 500, default: 200 }
+    SyncPullResponse:
+      type: object
+      required: [items, cursor, hasMore, serverTime]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/SyncItem"
+        cursor: { type: integer }
+        hasMore: { type: boolean }
+        serverTime: { type: string, format: date-time }
+    InboxMessage:
+      type: object
+      required: [id, title, body, read, createdAt]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        body: { type: string }
+        link: { type: [string, "null"] }
+        linkText: { type: [string, "null"] }
+        read: { type: boolean }
+        mine: { type: boolean }
+        createdAt: { type: string, format: date-time }
+    InboxResponse:
+      type: object
+      required: [items, unreadCount]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/InboxMessage"
+        unreadCount: { type: integer, minimum: 0 }
+        nextCursor: { type: [string, "null"] }
+    InboxReadRequest:
+      type: object
+      properties:
+        ids: { type: array, items: { type: string } }
+        all: { type: boolean, default: false }
+      description: ids 与 all 二选一；all=true 标记全部消息已读。
+    FeedbackRequest:
+      type: object
+      required: [text]
+      properties:
+        text: { type: string, minLength: 2, maxLength: 2000 }
+        contact: { type: [string, "null"], maxLength: 120 }
+        route: { type: [string, "null"], maxLength: 200 }
+        anonymousId: { type: [string, "null"], format: uuid }
+        device:
+          type: object
+          additionalProperties: true
+    AnalyticsEvent:
+      type: object
+      required: [name, occurredAt]
+      properties:
+        name: { type: string, maxLength: 60 }
+        occurredAt: { type: integer, description: 客户端毫秒时间戳 }
+        route: { type: [string, "null"], maxLength: 200 }
+        key: { type: [string, "null"], maxLength: 80 }
+        value: { type: [string, "null"], maxLength: 120 }
+        number: { type: [number, "null"] }
+        props: { type: object, additionalProperties: true }
+    AnalyticsBatch:
+      type: object
+      required: [v, anonymousId, channel, events]
+      properties:
+        v: { type: integer, const: 1 }
+        anonymousId: { type: string, format: uuid }
+        sessionId: { type: [string, "null"], format: uuid }
+        channel: { type: string, enum: [web, pwa, app] }
+        env:
+          type: object
+          additionalProperties: true
+          description: 不含个人信息的设备/视口/语言/时区/来源摘要
+        events:
+          type: array
+          maxItems: 300
+          items:
+            $ref: "#/components/schemas/AnalyticsEvent"
+    AppReleaseResponse:
+      type: object
+      properties:
+        web:
+          oneOf:
+            - type: object
+              required: [version, url, sha256, minShell]
+              properties:
+                version: { type: string }
+                url: { type: string, format: uri }
+                sha256: { type: string, pattern: "^[a-f0-9]{64}$" }
+                minShell: { type: integer }
+            - { type: "null" }
+        shell:
+          oneOf:
+            - type: object
+              required: [version, code, url, sha256]
+              properties:
+                version: { type: string }
+                code: { type: integer }
+                url: { type: string, format: uri }
+                sha256: { type: string, pattern: "^[a-f0-9]{64}$" }
+                size: { type: integer }
+                date: { type: [string, "null"] }
+                notes: { type: array, items: { type: string } }
+            - { type: "null" }
+    AdminCodeUpsert:
+      type: object
+      required: [name, code]
+      properties:
+        name: { type: string, maxLength: 40 }
+        code: { type: string, minLength: 8, maxLength: 200 }
+        seasonId: { type: [string, "null"] }
+        sourceNote: { type: [string, "null"], maxLength: 200 }
+        pinyin: { type: string }
+        initials: { type: string }
+        isActive: { type: boolean, default: true }
+        sortWeight: { type: integer, default: 0 }
+    AdminMessageRequest:
+      type: object
+      required: [title, body, audience]
+      properties:
+        audience: { type: string, enum: [user, all] }
+        userId: { type: [string, "null"], format: uuid }
+        title: { type: string, maxLength: 80 }
+        body: { type: string, maxLength: 4000 }
+        link: { type: [string, "null"], description: 仅允许 `#/` 站内路由或 https 外链 }
+        linkText: { type: [string, "null"], maxLength: 40 }

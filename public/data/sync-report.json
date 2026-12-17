@@ -1,0 +1,135 @@
+{
+  "startedAt": "2026-12-16T13:28:29.754Z",
+  "finishedAt": "2026-12-16T13:28:31.927Z",
+  "sources": {
+    "basic": "https://jcc.qq.com/data-js/basicConfig.js",
+    "versions": "https://game.gtimg.cn/images/lol/act/jkzlk/js/config/versiondataconfig.js",
+    "gameBase": "https://game.gtimg.cn/images/lol/act/jkzlk/js",
+    "tags": "https://game.gtimg.cn/images/lol/act/jkzlkauto/json/tagJson/tag.json",
+    "newsList": "https://apps.game.qq.com/cmc/cross",
+    "newsDetail": "https://apps.game.qq.com/cmc/complexDetail",
+    "newsTag": "116054",
+    "officialNewsBase": "https://jcc.qq.com/#/news/"
+  },
+  "channel": "11",
+  "currentSourceId": "Mode19_S20",
+  "seasons": {
+    "mode19-s20": {
+      "status": "ok",
+      "sourceId": "Mode19_S20",
+      "version": "19.19.2",
+      "dataVersion": "19.19.2 | 2026-12-11 12:19:32 | 2026-12-10 09:40:44",
+      "counts": {
+        "lineups": 43,
+        "champions": 487,
+        "pool": 94,
+        "traits": 49,
+        "items": 172,
+        "augments": 364
+      },
+      "urls": {
+        "chess": "https://game.gtimg.cn/images/lol/act/jkzlk/js/19/19.19.2-S20/chess.js",
+        "trait": "https://game.gtimg.cn/images/lol/act/jkzlk/js/19/19.19.2-S20/trait.js",
+        "race": "https://game.gtimg.cn/images/lol/act/jkzlk/js/19/19.19.2-S20/race.js",
+        "job": "https://game.gtimg.cn/images/lol/act/jkzlk/js/19/19.19.2-S20/job.js",
+        "equip": "https://game.gtimg.cn/images/lol/act/jkzlk/js/19/19.19.2-S20/equip.js",
+        "hex": "https://game.gtimg.cn/images/lol/act/jkzlk/js/19/19.19.2-S20/hex.js",
+        "lineup": "https://game.gtimg.cn/images/lol/act/jkzlkauto/json/lineupJson/m20/11/19/lineup_detail_total.json",
+        "tags": "https://game.gtimg.cn/images/lol/act/jkzlkauto/json/tagJson/tag.json"
+      },
+      "bytes": 795417,
+      "sha256": "46585fdcc4c9732816c63bf254da9a7636d96fab022275fec72ab08c8115ac75"
+    },
+    "mode16-s400001": {
+      "status": "ok",
+      "sourceId": "Mode16_S400001",
+      "version": "18.18.4",
+      "dataVersion": "18.18.4 | 2026-11-27 11:03:14 | 2026-12-04 00:32:15",
+      "counts": {
+        "lineups": 35,
+        "champions": 608,
+        "pool": 122,
+        "traits": 66,
+        "items": 207,
+        "augments": 298
+      },
+      "urls": {
+        "chess": "https://game.gtimg.cn/images/lol/act/jkzlk/js/16/18.18.4-S400001/chess.js",
+        "trait": "https://game.gtimg.cn/images/lol/act/jkzlk/js/16/18.18.4-S400001/trait.js",
+        "race": "https://game.gtimg.cn/images/lol/act/jkzlk/js/16/18.18.4-S400001/race.js",
+        "job": "https://game.gtimg.cn/images/lol/act/jkzlk/js/16/18.18.4-S400001/job.js",
+        "equip": "https://game.gtimg.cn/images/lol/act/jkzlk/js/16/18.18.4-S400001/equip.js",
+        "hex": "https://game.gtimg.cn/images/lol/act/jkzlk/js/16/18.18.4-S400001/hex.js",
+        "lineup": "https://game.gtimg.cn/images/lol/act/jkzlkauto/json/lineupJson/m400001/11/16/lineup_detail_total.json",
+        "tags": "https://game.gtimg.cn/images/lol/act/jkzlkauto/json/tagJson/tag.json"
+      },
+      "bytes": 873936,
+      "sha256": "ec06bcdc8d71bb1e1c5a188425f7778132126ec4285276b0a7d7ca004c7bba07"
+    },
+    "16-s19": {
+      "status": "ok",
+      "sourceId": "16_S19",
+      "version": "18.18.8",
+      "dataVersion": "18.18.8 | 2026-12-03 10:49:28",
+      "counts": {
+        "lineups": 65,
+        "champions": 600,
+        "pool": 120,
+        "traits": 66,
+        "items": 200,
+        "augments": 298
+      },
+      "urls": {
+        "chess": "https://game.gtimg.cn/images/lol/act/jkzlk/js/16/18.18.8-S19/chess.js",
+        "trait": "https://game.gtimg.cn/images/lol/act/jkzlk/js/16/18.18.8-S19/trait.js",
+        "race": "https://game.gtimg.cn/images/lol/act/jkzlk/js/16/18.18.8-S19/race.js",
+        "job": "https://game.gtimg.cn/images/lol/act/jkzlk/js/16/18.18.8-S19/job.js",
+        "equip": "https://game.gtimg.cn/images/lol/act/jkzlk/js/16/18.18.8-S19/equip.js",
+        "hex": "https://game.gtimg.cn/images/lol/act/jkzlk/js/16/18.18.8-S19/hex.js",
+        "lineup": "https://game.gtimg.cn/images/lol/act/jkzlkauto/json/lineupJson/m17/11/16/lineup_detail_total.json",
+        "tags": "https://game.gtimg.cn/images/lol/act/jkzlkauto/json/tagJson/tag.json"
+      },
+      "bytes": 954754,
+      "sha256": "ae3fb038d059d84097d2841ff2a9ccd6c5a524fa721a71740cea5326cd5540cb"
+    },
+    "1-s1": {
+      "status": "ok",
+      "sourceId": "1_S1",
+      "version": "1.0.0",
+      "dataVersion": "1.0.0 | 2026-03-18 16:40:11",
+      "counts": {
+        "lineups": 6,
+        "champions": 204,
+        "pool": 58,
+        "traits": 15,
+        "items": 143,
+        "augments": 0
+      },
+      "urls": {
+        "chess": "https://game.gtimg.cn/images/lol/act/jkzlk/js/1/1.0.0-S1/chess.js",
+        "trait": "https://game.gtimg.cn/images/lol/act/jkzlk/js/1/1.0.0-S1/trait.js",
+        "race": "https://game.gtimg.cn/images/lol/act/jkzlk/js/1/1.0.0-S1/race.js",
+        "job": "https://game.gtimg.cn/images/lol/act/jkzlk/js/1/1.0.0-S1/job.js",
+        "equip": "https://game.gtimg.cn/images/lol/act/jkzlk/js/1/1.0.0-S1/equip.js",
+        "hex": "https://game.gtimg.cn/images/lol/act/jkzlk/js/1/1.0.0-S1/hex.js",
+        "lineup": "https://game.gtimg.cn/images/lol/act/jkzlkauto/json/lineupJson/m1/11/1/lineup_detail_total.json",
+        "tags": "https://game.gtimg.cn/images/lol/act/jkzlkauto/json/tagJson/tag.json"
+      },
+      "bytes": 188241,
+      "sha256": "2c9bae4c481346e35f484a4cff445b439312e659dc39936a5d6d5465ef7d032e"
+    }
+  },
+  "notices": {
+    "status": "ok",
+    "count": 48,
+    "bytes": 408568,
+    "sha256": "ad73f09144880fb24dbe3614c584d8fba28984aa54f28357584944de1c5d296b",
+    "source": {
+      "name": "腾讯金铲铲之战官网公告",
+      "listUrl": "https://apps.game.qq.com/cmc/cross?serviceId=283&source=JK_gw&tagids=116054&typeids=1%2C2&logic=and&start=0&limit=60",
+      "detailApi": "https://apps.game.qq.com/cmc/complexDetail",
+      "officialBase": "https://jcc.qq.com/"
+    }
+  },
+  "failed": 0
+}
