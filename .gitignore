@@ -12,3 +12,7 @@ research/
 tests/.build
 *.tsbuildinfo
 next-env.d.ts
+.npm/
+.config/
+.deploy-deps.sha
+.next.deploy-prev/
