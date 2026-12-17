@@ -1,9 +1,9 @@
 {
-  "versionCode": 3,
-  "versionName": "1.0.2",
+  "versionCode": 4,
+  "versionName": "1.0.3",
   "apkUrl": "https://jcc.syuii.com/downloads/chanyiju-android-latest.apk",
-  "sha256": "a31652f6636b339f4a728686384d4bb53a50c33607bda00547c5dbbb782b1e78",
-  "size": 2340300,
-  "notes": "新增：开屏动画（App 设置中可关闭）、设置按钮、下滑显示返回顶部按钮、App 内关闭英雄头像详情提示、App 版本查看与更新状态检查。",
+  "sha256": "a3509dab48b525db50d9002d8f6ab5f0ebbe5692ef26ba426d0efbe14cfb758c",
+  "size": 2340552,
+  "notes": "冷启动每次进入前台都会立即检查更新，不再受 10 分钟节流限制；后续回到前台仍保持节流，设置内可随时手动检查更新。",
   "force": false
 }

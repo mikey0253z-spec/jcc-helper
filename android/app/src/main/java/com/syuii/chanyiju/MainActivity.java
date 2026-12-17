@@ -68,7 +68,7 @@ import java.util.Locale;
 public class MainActivity extends Activity {
     private static final String HOME_URL = "https://jcc.syuii.com/";
     private static final String SITE_HOST = "jcc.syuii.com";
-    private static final String APP_UA_SUFFIX = " ChanyijuApp/1.0.2";
+    private static final String APP_UA_SUFFIX = " ChanyijuApp/1.0.3";
     private static final String UPDATE_MANIFEST_URL = "https://jcc.syuii.com/downloads/android-update.json";
     private static final String UPDATE_HOST = "jcc.syuii.com";
     private static final long UPDATE_CHECK_INTERVAL_MS = 10 * 60 * 1000L;
@@ -93,6 +93,7 @@ public class MainActivity extends Activity {
     private Surface splashSurface;
     private boolean splashPaused = false;
     private boolean splashScheduled = false;
+    private boolean coldStartCheckPending = true;
 
     private static class UpdateInfo {
         long versionCode;
@@ -326,15 +327,22 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void checkForUpdatesThrottled() {
+    private void maybeCheckForUpdatesOnResume() {
         if (splashOverlay != null || splashScheduled) return;
+        boolean bypassThrottle = coldStartCheckPending;
+        if (startUpdateCheck(bypassThrottle) && bypassThrottle) {
+            coldStartCheckPending = false;
+        }
+    }
+
+    private boolean startUpdateCheck(boolean bypassThrottle) {
         if (updateCheckInFlight || activeDownloadId >= 0 || updateDialogShowing) {
-            return;
+            return false;
         }
         long now = System.currentTimeMillis();
         SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
         long last = prefs.getLong(PREF_LAST_UPDATE_CHECK, 0L);
-        if (now - last < UPDATE_CHECK_INTERVAL_MS) return;
+        if (!bypassThrottle && now - last < UPDATE_CHECK_INTERVAL_MS) return false;
         prefs.edit().putLong(PREF_LAST_UPDATE_CHECK, now).apply();
         updateCheckInFlight = true;
         new Thread(() -> {
@@ -345,6 +353,7 @@ public class MainActivity extends Activity {
             currentUpdate = info;
             runOnUiThread(() -> showUpdateDialog(info));
         }, "chanyiju-update-check").start();
+        return true;
     }
 
     private UpdateInfo fetchUpdateInfo() {
@@ -777,7 +786,7 @@ public class MainActivity extends Activity {
         splashOverlay = null;
         splashTexture = null;
         getWindow().setStatusBarColor(Color.rgb(246, 248, 251));
-        if (!isFinishing() && webView != null) checkForUpdatesThrottled();
+        if (!isFinishing() && webView != null) maybeCheckForUpdatesOnResume();
     }
 
     private class DownloadBridge {
@@ -877,7 +886,7 @@ public class MainActivity extends Activity {
             pendingInstallFile = null;
             installApk(file);
         }
-        checkForUpdatesThrottled();
+        maybeCheckForUpdatesOnResume();
     }
 
     @Override

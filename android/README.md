@@ -4,7 +4,7 @@
 
 - 应用名：铲奕局
 - 包名：`com.syuii.chanyiju`
-- 当前版本：1.0.2（versionCode 3）
+- 当前版本：1.0.3（versionCode 4）
 - 最低系统：Android 8.0（API 26）
 - 目标系统：Android 14（API 34）
 
@@ -22,7 +22,8 @@
 
 ## 在线更新
 
-- App 启动或回到前台时（10 分钟节流）读取 `https://jcc.syuii.com/downloads/android-update.json`。
+- App 每次冷启动后（包括开屏动画结束或跳过后）立即读取 `https://jcc.syuii.com/downloads/android-update.json`，不受 10 分钟节流限制；后续从后台回到前台保持 10 分钟节流。
+- 设置弹窗中的“检查更新”可随时手动触发，并显示当前版本与更新状态。
 - 清单中的 `versionCode` 大于已安装版本时弹窗显示新版本说明；用户确认后通过 `DownloadManager` 下载 APK，校验 SHA-256 后调起系统安装器。
 - 首次安装更新需要用户在系统设置中允许 App 安装未知应用（Android 8+）；安装确认无法静默跳过。
 - 清单格式：
