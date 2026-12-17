@@ -18,7 +18,7 @@
 | 收藏与账号 | 收藏阵容、本局预定（≤4 套）、收藏阵容码；本机与登录账号同步；邮箱验证码登录/注册合一，可选设置密码；站内消息、反馈、隐私说明 |
 | 对比与对局模式 | 最多 3 套阵容对比（评级、英雄、核心羁绊、主C装备、共同散件、运营节奏等）；详情页可切换前期/中期/后期查看站位与操作 |
 | PWA | manifest、Service Worker、离线外壳；`/api/*` 不缓存 |
-| Android App | 站内直链下载的 WebView 客户端（包名 `com.syuii.chanyiju`）；加载同站点，分享图可保存到下载目录 |
+| Android App | 站内直链下载的 WebView 客户端（包名 `com.syuii.chanyiju`）；加载同站点，支持 App 内检查更新与在线下载，分享图可保存到下载目录 |
 
 ### 范围说明
 
@@ -96,12 +96,13 @@ npm run start         # http://localhost:3000
 
 ## Android App
 
-安卓安装包在站内直链下载：`/downloads/chanyiju-android-1.0.0.apk`，入口在页脚「安卓 App」和「我的 → 下载安卓 App」。
+安卓安装包在站内直链下载：`/downloads/chanyiju-android-latest.apk`，入口在页脚「安卓 App」和「我的 → 下载安卓 App」。
 
-- 包名 `com.syuii.chanyiju`，应用名「铲奕局」，当前版本 1.0.0。
+- 包名 `com.syuii.chanyiju`，应用名「铲奕局」，当前版本 1.0.1。
 - 使用 Android WebView 加载 `https://jcc.syuii.com/`，不内置页面代码，站内更新即时生效。
+- App 会在启动/回到前台时检查 `/downloads/android-update.json`；有新版本时弹窗，用户确认后在线下载并调起系统安装器。
 - 最低 Android 8.0（API 26）；站外链接用系统浏览器打开；返回键优先网页后退；分享图可保存到系统下载目录（Android 10+）。
-- 构建方式、签名说明与发布流程见 [android/README.md](android/README.md)。
+- 构建方式、签名说明、更新清单与发布流程见 [android/README.md](android/README.md)。
 - 签名密钥由维护者保存在仓库外；升级同一 App 必须复用同一把密钥。
 
 ## 常用命令

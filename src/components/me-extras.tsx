@@ -141,12 +141,12 @@ export function MeExtras({
           ) : null}
           <a
             className="me-row"
-            href="/downloads/chanyiju-android-1.0.0.apk"
+            href="/downloads/chanyiju-android-latest.apk"
             download
           >
             <span className="me-row-icon"><Smartphone size={17} /></span>
             <span className="me-row-label">下载安卓 App</span>
-            <span className="me-row-value">Android · v1.0.0</span>
+            <span className="me-row-value">Android · 最新版</span>
             <span className="me-row-btn">下载</span>
           </a>
           {isAdmin ? (

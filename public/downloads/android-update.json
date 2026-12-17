@@ -1,0 +1,9 @@
+{
+  "versionCode": 2,
+  "versionName": "1.0.1",
+  "apkUrl": "https://jcc.syuii.com/downloads/chanyiju-android-latest.apk",
+  "sha256": "d02b835571199dfc0b3ac65f164c9a3a04d2f4bbdf0bcd5b6c5ff5aa2cee8529",
+  "size": 1563129,
+  "notes": "新增应用内检查更新：启动或回到前台时检查新版本，弹窗后可在线下载并调起系统安装器；下载完成后校验 SHA-256。",
+  "force": false
+}

@@ -4,7 +4,7 @@
 
 - 应用名：铲奕局
 - 包名：`com.syuii.chanyiju`
-- 当前版本：1.0.0（versionCode 1）
+- 当前版本：1.0.1（versionCode 2）
 - 最低系统：Android 8.0（API 26）
 - 目标系统：Android 14（API 34）
 
@@ -15,6 +15,27 @@
 - 支持网页登录、Cookie、收藏、推荐、图鉴等全部站点功能。
 - 分享图等 blob 下载通过 JS Bridge 保存：Android 10+ 保存到「下载/Chanyiju」，较旧系统保存到应用下载目录。
 - 未接入推送、原生分享与文件选择；WebView 不支持的系统能力由页面自行提示。
+
+## 在线更新
+
+- App 启动或回到前台时（10 分钟节流）读取 `https://jcc.syuii.com/downloads/android-update.json`。
+- 清单中的 `versionCode` 大于已安装版本时弹窗显示新版本说明；用户确认后通过 `DownloadManager` 下载 APK，校验 SHA-256 后调起系统安装器。
+- 首次安装更新需要用户在系统设置中允许 App 安装未知应用（Android 8+）；安装确认无法静默跳过。
+- 清单格式：
+
+```json
+{
+  "versionCode": 2,
+  "versionName": "1.0.1",
+  "apkUrl": "https://jcc.syuii.com/downloads/chanyiju-android-latest.apk",
+  "sha256": "更新包 SHA-256（小写十六进制）",
+  "size": 0,
+  "notes": "更新说明",
+  "force": false
+}
+```
+
+- `apkUrl` 必须是 `https://jcc.syuii.com/...`；否则 App 会忽略该清单。
 
 ## 构建
 
@@ -63,11 +84,11 @@ Windows 下项目路径带中文时，`gradle.properties` 已设置 `android.ove
 
 **签名密钥必须长期备份**，以后升级同一个 App 必须使用同一把 keystore，否则已安装用户无法覆盖安装。
 
-## 发布站内下载
+## 发布站内下载与在线更新
 
 1. 修改 `app/build.gradle` 的 `versionCode` / `versionName`；
-2. 构建后把 APK 复制到 `public/downloads/chanyiju-android-<version>.apk`；
-3. 更新 `src/components/app-shell.tsx`、`src/components/me-extras.tsx` 中的下载链接；
-4. 提交并部署。
+2. 构建后把 APK 复制为 `public/downloads/chanyiju-android-<version>.apk`，同时覆盖 `public/downloads/chanyiju-android-latest.apk`；
+3. 更新 `public/downloads/android-update.json` 的 `versionCode`、`versionName`、`apkUrl`、`sha256`、`size`、`notes`、`force`；
+4. 提交并部署。站内入口固定指向 latest 地址，无需逐版本修改页面。
 
-当前站内直链：`/downloads/chanyiju-android-1.0.0.apk`。
+当前站内直链：`/downloads/chanyiju-android-latest.apk`。
