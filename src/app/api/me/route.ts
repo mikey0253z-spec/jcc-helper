@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { isAdminEmail } from '@/lib/admin';
 import { errorResponse, sessionCookieOptions, withNoStore } from '@/lib/http';
 import { getDb, getInbox, getUserById, getUserSyncMaps, toUser } from '@/lib/db';
 import { userFromRequest } from '@/lib/http';
@@ -12,6 +13,7 @@ export async function GET(request: NextRequest) {
   const response = NextResponse.json({
     ok: true,
     user: toUser(user),
+    isAdmin: isAdminEmail(user.email),
     hasPassword: Boolean(user.password_hash),
     maps: getUserSyncMaps(user.id),
     unreadCount: inbox.unreadCount,

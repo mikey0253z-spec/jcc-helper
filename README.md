@@ -85,6 +85,8 @@ npm run start         # http://localhost:3000
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` | 登录验证码邮件；推荐 SSL 465 端口 |
 | `SMTP_FROM` | 发件人，格式为 `显示名 <邮箱地址>` |
 | `OTP_PEPPER` | 验证码哈希密钥，部署时使用随机长字符串 |
+| `ADMIN_EMAILS` | 管理员登录邮箱，多个用逗号分隔；只有这些账号能看到并执行「官方数据刷新」 |
+| `SYNC_INTERNAL_TOKEN` | 服务器内部同步脚本调用 `/api/official/refresh` 的随机令牌；请求时通过 `x-chanyiju-internal-token` 请求头传递 |
 | `YICE_DB_PATH` | SQLite 数据库路径，默认 `data/yice.db` |
 
 未配置 SMTP 时，登录接口会返回 `devCode` 并在页面显示验证码；仅适用于本地开发，公开站点必须先完成 SMTP 配置。
@@ -112,8 +114,8 @@ npm run start         # http://localhost:3000
 */20 * * * * node /path/to/chanyiju/scripts/sync-if-changed.mjs >> /var/log/chanyiju-sync-check.log 2>&1
 ```
 
-  脚本读写 `data/sync-watch-state.json`，并使用 `data/sync-check.lock` 防止重叠；默认请求 `http://127.0.0.1:3100/api/official/refresh`，可通过 `CHANYIJU_REFRESH_URL` 修改。
-- `/api/official/refresh` 没有登录鉴权，会触发官方数据同步；公网部署时请在反向代理限制访问，或只使用命令行/本机调用。
+  脚本读写 `data/sync-watch-state.json`，并使用 `data/sync-check.lock` 防止重叠；默认请求 `http://127.0.0.1:3100/api/official/refresh`，可通过 `CHANYIJU_REFRESH_URL` 修改。它会从 `.env.local` 读取 `SYNC_INTERNAL_TOKEN` 并放入 `x-chanyiju-internal-token` 请求头。
+- `/api/official/refresh` 需要管理员账号（`ADMIN_EMAILS` 中的登录邮箱）的会话，或服务器内部令牌；未登录返回 401，非管理员返回 403。非管理员的「我的」页面不会显示刷新按钮。公网部署仍建议使用 HTTPS 与反向代理保护。
 
 ## 部署
 

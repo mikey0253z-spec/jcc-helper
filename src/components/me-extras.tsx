@@ -50,7 +50,7 @@ export function MeExtras({
 }) {
   const router = useRouter();
   const { toast } = useToast();
-  const { user, favoriteCount, activePlanIds, unreadCount } = useUserData();
+  const { user, isAdmin, favoriteCount, activePlanIds, unreadCount } = useUserData();
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null);
   const [refreshingOfficial, setRefreshingOfficial] = useState(false);
   const plans = activePlanIds(seasonSlug).length;
@@ -139,17 +139,19 @@ export function MeExtras({
               <span className="me-row-btn">安装</span>
             </button>
           ) : null}
-          <button
-            type="button"
-            className="me-row me-row-button"
-            onClick={() => void refreshOfficialData()}
-            disabled={refreshingOfficial}
-          >
-            <span className="me-row-icon"><Database size={17} /></span>
-            <span className="me-row-label">官方数据</span>
-            <span className="me-row-value">v{version} · 同步于 {fetchedAt.slice(0, 10)}</span>
-            <span className="me-row-btn">{refreshingOfficial ? '刷新中…' : '刷新'}</span>
-          </button>
+          {isAdmin ? (
+            <button
+              type="button"
+              className="me-row me-row-button"
+              onClick={() => void refreshOfficialData()}
+              disabled={refreshingOfficial}
+            >
+              <span className="me-row-icon"><Database size={17} /></span>
+              <span className="me-row-label">官方数据</span>
+              <span className="me-row-value">v{version} · 同步于 {fetchedAt.slice(0, 10)}</span>
+              <span className="me-row-btn">{refreshingOfficial ? '刷新中…' : '刷新'}</span>
+            </button>
+          ) : null}
           <Link className="me-row" href="/feedback">
             <span className="me-row-icon"><MessageSquare size={17} /></span>
             <span className="me-row-label">意见反馈</span>

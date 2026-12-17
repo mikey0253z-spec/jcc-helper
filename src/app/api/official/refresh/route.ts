@@ -1,9 +1,11 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
+import { isAdminEmail, isValidInternalSyncToken } from '@/lib/admin';
 import { getSeasonsIndex } from '@/lib/data';
+import { errorResponse, userFromRequest } from '@/lib/http';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -16,7 +18,15 @@ interface SyncReport {
   finishedAt?: string;
 }
 
-export async function POST() {
+export async function POST(request: NextRequest) {
+  if (!isValidInternalSyncToken(request)) {
+    const user = userFromRequest(request);
+    if (!user) return errorResponse(401, 'AUTH_REQUIRED', '请先登录管理员账号');
+    if (!isAdminEmail(user.email)) {
+      return errorResponse(403, 'ADMIN_REQUIRED', '当前账号没有刷新官方数据的权限');
+    }
+  }
+
   if (running) {
     return NextResponse.json(
       { ok: false, error: { message: '官方数据正在同步，请稍后再试' } },

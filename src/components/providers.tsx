@@ -63,6 +63,7 @@ const STORAGE_KEY = 'yice:userdata:v1';
 
 interface UserDataContextValue {
   user: User | null;
+  isAdmin: boolean;
   authLoading: boolean;
   unreadCount: number;
   syncing: boolean;
@@ -131,6 +132,7 @@ function isActive(map: SyncMap, key: string, id: string): boolean {
 function UserDataProvider({ children }: { children: ReactNode }) {
   const { toast } = useToast();
   const [user, setUser] = useState<User | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [authLoading, setAuthLoading] = useState(true);
   const [unreadCount, setUnreadCount] = useState(0);
   const [syncing, setSyncing] = useState(false);
@@ -158,6 +160,7 @@ function UserDataProvider({ children }: { children: ReactNode }) {
         });
         if (res.status === 401) {
           setUser(null);
+          setIsAdmin(false);
           return;
         }
         const data = await res.json();
@@ -193,12 +196,17 @@ function UserDataProvider({ children }: { children: ReactNode }) {
       const res = await fetch('/api/me', { credentials: 'same-origin', cache: 'no-store' });
       if (!res.ok) {
         setUser(null);
+        setIsAdmin(false);
         setUnreadCount(0);
         return;
       }
       const data = await res.json();
-      if (!data.ok) return;
+      if (!data.ok) {
+        setIsAdmin(false);
+        return;
+      }
       setUser(data.user);
+      setIsAdmin(Boolean(data.isAdmin));
       setUnreadCount(data.unreadCount || 0);
       const merged = mergeMaps(mapsRef.current, data.maps || {});
       persist(merged);
@@ -219,6 +227,7 @@ function UserDataProvider({ children }: { children: ReactNode }) {
       }
     } catch {
       setUser(null);
+      setIsAdmin(false);
     } finally {
       setAuthLoading(false);
       setSyncing(false);
@@ -248,6 +257,7 @@ function UserDataProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(async () => {
     await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => null);
     setUser(null);
+    setIsAdmin(false);
     setUnreadCount(0);
     setLastSyncAt(null);
   }, []);
@@ -282,6 +292,7 @@ function UserDataProvider({ children }: { children: ReactNode }) {
         .map(([id, value]) => ({ id, ts: value.ts }));
     return {
       user,
+      isAdmin,
       authLoading,
       unreadCount,
       syncing,
@@ -313,7 +324,7 @@ function UserDataProvider({ children }: { children: ReactNode }) {
       },
       toggleCodeFav: (id) => toggleActive('', 'fav:code', id, '收藏阵容码'),
     };
-  }, [authLoading, lastSyncAt, logout, maps, refreshInbox, refreshUser, syncing, toast, unreadCount, updateEntry, user]);
+  }, [authLoading, isAdmin, lastSyncAt, logout, maps, refreshInbox, refreshUser, syncing, toast, unreadCount, updateEntry, user]);
 
   return <UserDataContext.Provider value={value}>{children}</UserDataContext.Provider>;
 }

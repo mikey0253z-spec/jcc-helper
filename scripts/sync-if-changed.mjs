@@ -7,7 +7,8 @@
  *   2. 检查各赛季 lineup_detail_total.json（ETag / Last-Modified 条件请求 + 哈希兜底）
  *   3. 检查公告列表最新 5 条（ID、标题、时间指纹）
  * 只有检测到变化（或首次运行、状态文件不存在）时，才 POST 本机
- * /api/official/refresh，由 Next 接口完成全量同步并 revalidatePath 刷新全站页面缓存。
+ * /api/official/refresh（携带 .env.local 中的 SYNC_INTERNAL_TOKEN），
+ * 由 Next 接口完成全量同步并 revalidatePath 刷新全站页面缓存。
  *
  * 状态文件：data/sync-watch-state.json（不提交 Git）
  * 锁文件：data/sync-check.lock（同一时间只允许一个检测进程）
@@ -42,6 +43,7 @@ const log = (...args) => console.log(`[sync-watch ${new Date().toISOString()}]`,
 const sha256 = (data) => crypto.createHash('sha256').update(data).digest('hex');
 const nowIso = () => new Date().toISOString();
 const qs = (params) => new URLSearchParams(params).toString();
+let internalSyncToken = '';
 
 function uniqueBy(items, keyFn) {
   const seen = new Set();
@@ -219,10 +221,36 @@ async function fetchNoticeFingerprint() {
   return sha256(JSON.stringify(rows));
 }
 
+async function readInternalSyncToken() {
+  if (process.env.SYNC_INTERNAL_TOKEN) return process.env.SYNC_INTERNAL_TOKEN.trim();
+  try {
+    const raw = await fs.readFile(path.join(ROOT, '.env.local'), 'utf8');
+    for (const line of raw.split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith('#') || !trimmed.includes('=')) continue;
+      const index = trimmed.indexOf('=');
+      if (trimmed.slice(0, index).trim() !== 'SYNC_INTERNAL_TOKEN') continue;
+      let value = trimmed.slice(index + 1).trim();
+      if (
+        (value.startsWith('"') && value.endsWith('"')) ||
+        (value.startsWith("'") && value.endsWith("'"))
+      ) {
+        value = value.slice(1, -1);
+      }
+      return value;
+    }
+  } catch {
+    // .env.local 不存在时保持空令牌，刷新接口会返回未授权，下一轮继续重试
+  }
+  return '';
+}
+
 async function triggerRefresh() {
+  const headers = { accept: 'application/json' };
+  if (internalSyncToken) headers['x-chanyiju-internal-token'] = internalSyncToken;
   const res = await fetchWithTimeout(
     REFRESH_URL,
-    { method: 'POST', headers: { accept: 'application/json' } },
+    { method: 'POST', headers },
     REFRESH_TIMEOUT_MS,
   );
   const body = await res.text().catch(() => '');
@@ -281,6 +309,7 @@ async function main() {
   if (!release) return;
 
   try {
+    internalSyncToken = await readInternalSyncToken();
     let state = { version: 1, sources: {} };
     try {
       const raw = await fs.readFile(STATE_FILE, 'utf8');
@@ -359,6 +388,9 @@ async function main() {
 
     if (changedLabels.length) {
       log('检测到变化:', changedLabels.join(', '));
+      if (!internalSyncToken) {
+        log('提示：未找到 SYNC_INTERNAL_TOKEN，内部刷新接口可能返回 401');
+      }
       const ok = await triggerRefresh();
       if (!ok) {
         log('刷新失败，状态不更新，等待下一轮重试');
