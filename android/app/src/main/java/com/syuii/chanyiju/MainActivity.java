@@ -277,7 +277,7 @@ public class MainActivity extends Activity {
     }
 
     private void checkForUpdatesThrottled() {
-        if (updateCheckInFlight || activeDownloadId >= 0 || pendingInstallFile != null || updateDialogShowing) {
+        if (updateCheckInFlight || activeDownloadId >= 0 || updateDialogShowing) {
             return;
         }
         long now = System.currentTimeMillis();
@@ -441,7 +441,7 @@ public class MainActivity extends Activity {
                                     Toast.LENGTH_SHORT).show();
                         }
                     })
-                    .setNegativeButton(R.string.update_later, null)
+                    .setNegativeButton(R.string.update_later, (dialog, which) -> pendingInstallFile = null)
                     .show();
             return;
         }
