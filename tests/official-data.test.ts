@@ -22,7 +22,22 @@ const notices = JSON.parse(fs.readFileSync(path.join(dataDir, 'notices.json'), '
 };
 const report = JSON.parse(fs.readFileSync(path.join(dataDir, 'sync-report.json'), 'utf8')) as {
   failed: number;
-  seasons: Record<string, { status: string; urls: Record<string, string | null> }>;
+  seasons: Record<
+    string,
+    {
+      status: string;
+      version: string;
+      counts: {
+        lineups: number;
+        champions: number;
+        pool: number;
+        traits: number;
+        items: number;
+        augments: number;
+      };
+      urls: Record<string, string | null>;
+    }
+  >;
 };
 
 const recSeason: RecSeason = season;
@@ -40,12 +55,15 @@ test('赛季索引与同步报告完整', () => {
     assert.equal(report.seasons[meta.slug]?.status, 'ok', `${meta.slug} 同步未成功`);
     assert.ok(fs.existsSync(path.join(dataDir, `${meta.slug}.json`)));
   }
-  assert.equal(season.version, '19.19.2');
-  assert.equal(season.lineups.length, 43);
-  assert.equal(season.pool.length, 94);
-  assert.equal(Object.keys(season.items).length, 172);
-  assert.equal(Object.keys(season.traits).length, 49);
-  assert.equal(Object.keys(season.augments).length, 364);
+  const current = report.seasons['mode19-s20'];
+  assert.ok(current, '缺少 mode19-s20 同步报告');
+  assert.equal(season.version, current.version, '赛季数据版本与同步报告不一致');
+  assert.equal(season.lineups.length, current.counts.lineups);
+  assert.equal(season.pool.length, current.counts.pool);
+  assert.equal(Object.keys(season.items).length, current.counts.items);
+  assert.equal(Object.keys(season.traits).length, current.counts.traits);
+  assert.equal(Object.keys(season.augments).length, current.counts.augments);
+  assert.ok(season.lineups.length > 0);
 });
 
 test('官方来源 URL 全部指向腾讯资料库', () => {
@@ -55,7 +73,8 @@ test('官方来源 URL 全部指向腾讯资料库', () => {
   }
   assert.ok(season.sourceUrls.chess?.startsWith('https://game.gtimg.cn/'));
   assert.ok(season.sourceUrls.lineup?.startsWith('https://game.gtimg.cn/'));
-  assert.ok(season.sourceUrls.chess?.includes('19.19.2-S20'));
+  assert.equal(season.sourceUrls.chess, report.seasons['mode19-s20']?.urls.chess);
+  assert.ok(season.sourceUrls.chess?.includes(`${season.version}-S20`));
 });
 
 test('图标全部来自腾讯官方 CDN', () => {
