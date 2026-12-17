@@ -1,9 +1,9 @@
 {
-  "versionCode": 2,
-  "versionName": "1.0.1",
+  "versionCode": 3,
+  "versionName": "1.0.2",
   "apkUrl": "https://jcc.syuii.com/downloads/chanyiju-android-latest.apk",
-  "sha256": "f814fd7914463b37c7f9dd180b76c1debd731a99d82cfdcbdf8d8b73f4e63f9b",
-  "size": 1563213,
-  "notes": "新增应用内检查更新：启动或回到前台时检查新版本，弹窗后可在线下载并调起系统安装器；下载完成后校验 SHA-256。",
+  "sha256": "a31652f6636b339f4a728686384d4bb53a50c33607bda00547c5dbbb782b1e78",
+  "size": 2340300,
+  "notes": "新增：开屏动画（App 设置中可关闭）、设置按钮、下滑显示返回顶部按钮、App 内关闭英雄头像详情提示、App 版本查看与更新状态检查。",
   "force": false
 }

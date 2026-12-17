@@ -16,6 +16,9 @@ import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.database.Cursor;
 import android.graphics.Color;
+import android.graphics.SurfaceTexture;
+import android.graphics.drawable.GradientDrawable;
+import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -23,6 +26,10 @@ import android.os.Environment;
 import android.provider.MediaStore;
 import android.provider.Settings;
 import android.util.Base64;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.Surface;
+import android.view.TextureView;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
@@ -32,8 +39,12 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.Switch;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.core.content.FileProvider;
@@ -41,6 +52,7 @@ import androidx.core.content.FileProvider;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -56,41 +68,31 @@ import java.util.Locale;
 public class MainActivity extends Activity {
     private static final String HOME_URL = "https://jcc.syuii.com/";
     private static final String SITE_HOST = "jcc.syuii.com";
-    private static final String APP_UA_SUFFIX = " ChanyijuApp/1.0.1";
+    private static final String APP_UA_SUFFIX = " ChanyijuApp/1.0.2";
     private static final String UPDATE_MANIFEST_URL = "https://jcc.syuii.com/downloads/android-update.json";
     private static final String UPDATE_HOST = "jcc.syuii.com";
     private static final long UPDATE_CHECK_INTERVAL_MS = 10 * 60 * 1000L;
     private static final String PREFS_NAME = "chanyiju_app";
     private static final String PREF_LAST_UPDATE_CHECK = "last_update_check";
-
-    private static final String HOOKS_JS =
-        "(function(){" +
-        "if(window.__chanyijuAppHooks)return;window.__chanyijuAppHooks=true;" +
-        "var origClick=HTMLAnchorElement.prototype.click;" +
-        "HTMLAnchorElement.prototype.click=function(){" +
-        "try{var href=this.href||'';" +
-        "if(href.indexOf('blob:')===0&&window.ChanyijuAndroid&&window.ChanyijuAndroid.saveBase64){" +
-        "var name=this.download||'chanyiju-download.png';" +
-        "fetch(href).then(function(r){return r.blob();}).then(function(b){" +
-        "var fr=new FileReader();fr.onloadend=function(){var s=String(fr.result||'');var i=s.indexOf(',');" +
-        "window.ChanyijuAndroid.saveBase64(name,i>=0?s.substring(i+1):s);};fr.readAsDataURL(b);" +
-        "}).catch(function(){});return;}}catch(e){}" +
-        "return origClick.apply(this,arguments);};" +
-        "document.addEventListener('click',function(e){var el=e.target;while(el&&el.tagName!=='A')el=el.parentElement;if(!el)return;" +
-        "var href=el.href||'';if(!href)return;try{var u=new URL(href,location.href);" +
-        "if(el.target==='_blank'){e.preventDefault();" +
-        "if(u.hostname===location.hostname){location.href=u.href;}" +
-        "else if(window.ChanyijuAndroid&&window.ChanyijuAndroid.openExternal){window.ChanyijuAndroid.openExternal(u.href);}" +
-        "}}catch(err){}},true);" +
-        "})();";
+    private static final String PREF_SPLASH_ENABLED = "splash_enabled";
+    private static final String PREF_BACK_TO_TOP_ENABLED = "back_to_top_enabled";
 
     private WebView webView;
     private ProgressBar progressBar;
+    private String appUiJs;
     private volatile boolean updateCheckInFlight = false;
     private volatile UpdateInfo currentUpdate;
     private volatile long activeDownloadId = -1L;
     private File pendingInstallFile;
     private boolean updateDialogShowing = false;
+    private boolean settingsDialogShowing = false;
+
+    private FrameLayout splashOverlay;
+    private TextureView splashTexture;
+    private MediaPlayer splashPlayer;
+    private Surface splashSurface;
+    private boolean splashPaused = false;
+    private boolean splashScheduled = false;
 
     private static class UpdateInfo {
         long versionCode;
@@ -143,21 +145,28 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.rgb(246, 248, 251));
+        FrameLayout root = new FrameLayout(this);
         root.setFitsSystemWindows(true);
+        root.setBackgroundColor(Color.rgb(246, 248, 251));
+
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setBackgroundColor(Color.rgb(246, 248, 251));
+        root.addView(content, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         progressBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progressBar.setMax(100);
         progressBar.setProgressTintList(ColorStateList.valueOf(Color.rgb(0, 141, 119)));
         progressBar.setProgressBackgroundTintList(ColorStateList.valueOf(Color.rgb(227, 232, 239)));
         int barHeight = Math.max(2, Math.round(2 * getResources().getDisplayMetrics().density));
-        root.addView(progressBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, barHeight));
+        content.addView(progressBar, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, barHeight));
 
         webView = new WebView(this);
         webView.setBackgroundColor(Color.rgb(246, 248, 251));
-        root.addView(webView, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        content.addView(webView, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
 
         WebSettings settings = webView.getSettings();
@@ -190,7 +199,7 @@ public class MainActivity extends Activity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 progressBar.setVisibility(View.GONE);
-                view.evaluateJavascript(HOOKS_JS, null);
+                injectAppUi(view);
             }
         });
 
@@ -223,6 +232,47 @@ public class MainActivity extends Activity {
         } else {
             webView.loadUrl(HOME_URL);
         }
+
+        boolean splashEnabled = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+                .getBoolean(PREF_SPLASH_ENABLED, true);
+        if (splashEnabled) {
+            splashScheduled = true;
+            root.post(() -> {
+                splashScheduled = false;
+                maybeShowSplash(root);
+            });
+        }
+    }
+
+    private void injectAppUi(WebView view) {
+        if (view == null) return;
+        String js = getAppUiJs();
+        if (js.isEmpty()) return;
+        boolean backToTopEnabled = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+                .getBoolean(PREF_BACK_TO_TOP_ENABLED, true);
+        js = js.replace("__BACK_TO_TOP_ENABLED__", backToTopEnabled ? "true" : "false");
+        view.evaluateJavascript(js, null);
+    }
+
+    private String getAppUiJs() {
+        if (appUiJs != null) return appUiJs;
+        try (InputStream in = getResources().openRawResource(R.raw.app_ui);
+             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[4096];
+            int count;
+            while ((count = in.read(buffer)) > 0) out.write(buffer, 0, count);
+            appUiJs = new String(out.toByteArray(), StandardCharsets.UTF_8);
+        } catch (Exception error) {
+            appUiJs = "";
+        }
+        return appUiJs;
+    }
+
+    private void applyBackToTopSetting(boolean enabled) {
+        if (webView == null) return;
+        String js = "window.__chanyijuSetBackToTop && window.__chanyijuSetBackToTop("
+                + (enabled ? "true" : "false") + ");";
+        webView.evaluateJavascript(js, null);
     }
 
     private boolean handleUrl(Uri uri) {
@@ -277,6 +327,7 @@ public class MainActivity extends Activity {
     }
 
     private void checkForUpdatesThrottled() {
+        if (splashOverlay != null || splashScheduled) return;
         if (updateCheckInFlight || activeDownloadId >= 0 || updateDialogShowing) {
             return;
         }
@@ -482,6 +533,253 @@ public class MainActivity extends Activity {
         }
     }
 
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private void openSettingsDialog() {
+        if (splashOverlay != null || settingsDialogShowing || isFinishing()) return;
+        settingsDialogShowing = true;
+        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(20), dp(8), dp(20), dp(8));
+
+        Switch splashSwitch = new Switch(this);
+        splashSwitch.setText(R.string.setting_splash);
+        splashSwitch.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        splashSwitch.setChecked(prefs.getBoolean(PREF_SPLASH_ENABLED, true));
+        splashSwitch.setOnCheckedChangeListener((buttonView, isChecked) ->
+                prefs.edit().putBoolean(PREF_SPLASH_ENABLED, isChecked).apply());
+        panel.addView(splashSwitch, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        TextView splashHint = new TextView(this);
+        splashHint.setText(R.string.setting_splash_hint);
+        splashHint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        splashHint.setTextColor(Color.rgb(107, 114, 128));
+        splashHint.setPadding(dp(4), 0, 0, dp(8));
+        panel.addView(splashHint, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        Switch topSwitch = new Switch(this);
+        topSwitch.setText(R.string.setting_back_to_top);
+        topSwitch.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        topSwitch.setChecked(prefs.getBoolean(PREF_BACK_TO_TOP_ENABLED, true));
+        topSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            prefs.edit().putBoolean(PREF_BACK_TO_TOP_ENABLED, isChecked).apply();
+            applyBackToTopSetting(isChecked);
+        });
+        panel.addView(topSwitch, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        TextView versionView = new TextView(this);
+        versionView.setText(getString(R.string.setting_version, getInstalledVersionName()));
+        versionView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        versionView.setPadding(0, dp(14), 0, dp(4));
+        panel.addView(versionView, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        TextView statusView = new TextView(this);
+        statusView.setText(R.string.update_checking);
+        statusView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        statusView.setTextColor(Color.rgb(107, 114, 128));
+        panel.addView(statusView, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        Button checkButton = new Button(this);
+        checkButton.setText(R.string.update_check_button);
+        checkButton.setAllCaps(false);
+        checkButton.setOnClickListener(v -> checkForUpdatesFromSettings(statusView, true));
+        panel.addView(checkButton, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(R.string.settings_title)
+                .setView(panel)
+                .setPositiveButton(R.string.close, null)
+                .setOnDismissListener(d -> settingsDialogShowing = false)
+                .create();
+        dialog.show();
+        checkForUpdatesFromSettings(statusView, false);
+    }
+
+    private void checkForUpdatesFromSettings(TextView statusView, boolean showDialogWhenFound) {
+        statusView.setText(R.string.update_checking);
+        new Thread(() -> {
+            UpdateInfo info = fetchUpdateInfo();
+            runOnUiThread(() -> {
+                if (info == null) {
+                    statusView.setText(R.string.update_check_failed);
+                    return;
+                }
+                if (info.versionCode > getInstalledVersionCode()) {
+                    currentUpdate = info;
+                    statusView.setText(getString(R.string.update_found, info.versionName));
+                    if (showDialogWhenFound && !updateDialogShowing) showUpdateDialog(info);
+                } else {
+                    statusView.setText(R.string.update_latest);
+                    if (showDialogWhenFound) {
+                        Toast.makeText(MainActivity.this, R.string.update_latest, Toast.LENGTH_SHORT).show();
+                    }
+                }
+            });
+        }, "chanyiju-settings-update-check").start();
+    }
+
+    private void maybeShowSplash(FrameLayout root) {
+        if (isFinishing()) return;
+        getWindow().setStatusBarColor(Color.rgb(229, 252, 247));
+
+        splashOverlay = new FrameLayout(this);
+        splashOverlay.setBackground(new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[] { Color.rgb(229, 252, 247), Color.rgb(245, 252, 249), Color.rgb(226, 252, 246) }));
+        splashOverlay.setClickable(true);
+        splashOverlay.setOnClickListener(v -> hideSplash());
+
+        splashTexture = new TextureView(this);
+        splashTexture.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
+            @Override
+            public void onSurfaceTextureAvailable(SurfaceTexture surface, int width, int height) {
+                startSplashPlayer(surface);
+            }
+
+            @Override
+            public void onSurfaceTextureSizeChanged(SurfaceTexture surface, int width, int height) {
+            }
+
+            @Override
+            public boolean onSurfaceTextureDestroyed(SurfaceTexture surface) {
+                releaseSplashPlayer();
+                return true;
+            }
+
+            @Override
+            public void onSurfaceTextureUpdated(SurfaceTexture surface) {
+            }
+        });
+        int initialWidth = root.getWidth() > 0
+                ? root.getWidth()
+                : getResources().getDisplayMetrics().widthPixels;
+        int initialHeight = root.getHeight() > 0
+                ? root.getHeight()
+                : getResources().getDisplayMetrics().heightPixels;
+        splashOverlay.addView(splashTexture, splashVideoParams(initialWidth, initialHeight));
+
+        TextView skip = new TextView(this);
+        skip.setText(R.string.splash_skip);
+        skip.setTextColor(Color.WHITE);
+        skip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        skip.setGravity(Gravity.CENTER);
+        skip.setPadding(dp(14), dp(7), dp(14), dp(7));
+        GradientDrawable pill = new GradientDrawable();
+        pill.setColor(0x66000000);
+        pill.setCornerRadius(dp(16));
+        skip.setBackground(pill);
+        skip.setClickable(true);
+        skip.setOnClickListener(v -> hideSplash());
+        FrameLayout.LayoutParams skipParams = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.TOP | Gravity.END);
+        skipParams.setMargins(0, dp(16), dp(16), 0);
+        splashOverlay.addView(skip, skipParams);
+
+        splashOverlay.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) ->
+                layoutSplashTexture());
+        root.addView(splashOverlay, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        splashOverlay.post(this::layoutSplashTexture);
+    }
+
+    private FrameLayout.LayoutParams splashVideoParams(int overlayWidth, int overlayHeight) {
+        float videoAspect = 1920f / 1080f;
+        int videoWidth;
+        int videoHeight;
+        if (overlayWidth > 0 && overlayHeight > 0 && (float) overlayWidth / overlayHeight > videoAspect) {
+            videoHeight = overlayHeight;
+            videoWidth = Math.round(overlayHeight * videoAspect);
+        } else if (overlayWidth > 0 && overlayHeight > 0) {
+            videoWidth = overlayWidth;
+            videoHeight = Math.round(overlayWidth / videoAspect);
+        } else {
+            videoWidth = Math.max(1, overlayWidth);
+            videoHeight = Math.max(1, overlayHeight);
+        }
+        return new FrameLayout.LayoutParams(videoWidth, videoHeight, Gravity.CENTER);
+    }
+
+    private void layoutSplashTexture() {
+        if (splashOverlay == null || splashTexture == null) return;
+        int width = splashOverlay.getWidth();
+        int height = splashOverlay.getHeight();
+        if (width <= 0 || height <= 0) return;
+        splashTexture.setLayoutParams(splashVideoParams(width, height));
+    }
+
+    private void startSplashPlayer(SurfaceTexture surfaceTexture) {
+        if (splashOverlay == null) return;
+        releaseSplashPlayer();
+        try {
+            MediaPlayer player = MediaPlayer.create(this, R.raw.splash);
+            if (player == null) {
+                hideSplash();
+                return;
+            }
+            splashSurface = new Surface(surfaceTexture);
+            player.setSurface(splashSurface);
+            player.setVolume(0f, 0f);
+            player.setLooping(false);
+            player.setOnCompletionListener(mp -> hideSplash());
+            player.setOnErrorListener((mp, what, extra) -> {
+                splashOverlay.post(this::hideSplash);
+                return true;
+            });
+            splashPlayer = player;
+            splashPaused = false;
+            player.start();
+        } catch (Exception error) {
+            hideSplash();
+        }
+    }
+
+    private void releaseSplashPlayer() {
+        splashPaused = false;
+        if (splashPlayer != null) {
+            try {
+                if (splashPlayer.isPlaying()) splashPlayer.stop();
+            } catch (Exception ignored) {
+            }
+            try {
+                splashPlayer.release();
+            } catch (Exception ignored) {
+            }
+            splashPlayer = null;
+        }
+        if (splashSurface != null) {
+            try {
+                splashSurface.release();
+            } catch (Exception ignored) {
+            }
+            splashSurface = null;
+        }
+    }
+
+    private void hideSplash() {
+        FrameLayout overlay = splashOverlay;
+        if (overlay == null) return;
+        if (splashTexture != null) splashTexture.setSurfaceTextureListener(null);
+        releaseSplashPlayer();
+        if (overlay.getParent() instanceof ViewGroup) {
+            ((ViewGroup) overlay.getParent()).removeView(overlay);
+        }
+        splashOverlay = null;
+        splashTexture = null;
+        getWindow().setStatusBarColor(Color.rgb(246, 248, 251));
+        if (!isFinishing() && webView != null) checkForUpdatesThrottled();
+    }
+
     private class DownloadBridge {
         @JavascriptInterface
         public void openExternal(final String url) {
@@ -492,6 +790,11 @@ public class MainActivity extends Activity {
                 } catch (Exception ignored) {
                 }
             });
+        }
+
+        @JavascriptInterface
+        public void openSettings() {
+            runOnUiThread(MainActivity.this::openSettingsDialog);
         }
 
         @JavascriptInterface
@@ -546,6 +849,15 @@ public class MainActivity extends Activity {
     protected void onPause() {
         if (webView != null) webView.onPause();
         CookieManager.getInstance().flush();
+        if (splashPlayer != null) {
+            try {
+                if (splashPlayer.isPlaying()) {
+                    splashPlayer.pause();
+                    splashPaused = true;
+                }
+            } catch (Exception ignored) {
+            }
+        }
         super.onPause();
     }
 
@@ -553,6 +865,13 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if (webView != null) webView.onResume();
+        if (splashPlayer != null && splashPaused) {
+            try {
+                splashPlayer.start();
+                splashPaused = false;
+            } catch (Exception ignored) {
+            }
+        }
         if (pendingInstallFile != null && canRequestPackageInstalls()) {
             File file = pendingInstallFile;
             pendingInstallFile = null;
@@ -563,6 +882,10 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        if (splashOverlay != null) {
+            hideSplash();
+            return;
+        }
         if (webView != null && webView.canGoBack()) {
             webView.goBack();
         } else {
@@ -576,6 +899,10 @@ public class MainActivity extends Activity {
             unregisterReceiver(downloadReceiver);
         } catch (Exception ignored) {
         }
+        if (splashTexture != null) splashTexture.setSurfaceTextureListener(null);
+        releaseSplashPlayer();
+        splashOverlay = null;
+        splashTexture = null;
         if (webView != null) {
             webView.loadUrl("about:blank");
             webView.removeJavascriptInterface("ChanyijuAndroid");

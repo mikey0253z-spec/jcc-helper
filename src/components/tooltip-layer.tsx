@@ -33,6 +33,15 @@ function img(src: string | undefined, cls: string, alt: string) {
   return `<img class="${cls}" src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" loading="lazy" decoding="async" referrerpolicy="no-referrer">`;
 }
 
+/** App 内通过 WebView UA 后缀识别；网页端不受影响。 */
+function isChanyijuApp(): boolean {
+  return typeof navigator !== 'undefined' && /ChanyijuApp\//.test(navigator.userAgent || '');
+}
+
+function isHeroTip(el: Element): boolean {
+  return (el.getAttribute('data-tip') || '').startsWith('hero:');
+}
+
 function traitChip(data: TipData, id: string) {
   const trait = data.traits[id];
   if (!trait) return '';
@@ -194,6 +203,7 @@ export function TooltipLayer({ fallbackSeason }: { fallbackSeason: string }) {
       if (!raw) return;
       const [kind, id] = raw.split(':');
       if (!kind || !id) return;
+      if (kind === 'hero' && isChanyijuApp()) return;
       const data = await loadData(seasonFromLocation());
       if (!data || currentRef.current !== el) return;
       const html = buildTip(kind, id, data);
@@ -210,6 +220,10 @@ export function TooltipLayer({ fallbackSeason }: { fallbackSeason: string }) {
       const el = (event.target as Element | null)?.closest?.('[data-tip]');
       if (!el) return;
       if (currentRef.current === el) return;
+      if (isChanyijuApp() && isHeroTip(el)) {
+        hide();
+        return;
+      }
       currentRef.current = el;
       void showFor(el, event.clientX, event.clientY);
     };
@@ -227,6 +241,10 @@ export function TooltipLayer({ fallbackSeason }: { fallbackSeason: string }) {
       if (event.pointerType === 'mouse') return;
       const el = (event.target as Element | null)?.closest?.('[data-tip]');
       if (!el) {
+        hide();
+        return;
+      }
+      if (isChanyijuApp() && isHeroTip(el)) {
         hide();
         return;
       }
