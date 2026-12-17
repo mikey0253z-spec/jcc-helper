@@ -371,6 +371,7 @@ export function AppShell({
           <div className="site-footer-links">
             <span className="site-footer-label">数据来源</span>
             <a href="https://jcc.qq.com/" target="_blank" rel="noopener noreferrer">腾讯官方资料库</a>
+            <a href="/downloads/chanyiju-android-1.0.0.apk" download>安卓 App</a>
             <Link href="/feedback">意见反馈</Link>
             <Link href="/privacy">隐私说明</Link>
           </div>

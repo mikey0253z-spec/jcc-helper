@@ -18,6 +18,7 @@
 | 收藏与账号 | 收藏阵容、本局预定（≤4 套）、收藏阵容码；本机与登录账号同步；邮箱验证码登录/注册合一，可选设置密码；站内消息、反馈、隐私说明 |
 | 对比与对局模式 | 最多 3 套阵容对比（评级、英雄、核心羁绊、主C装备、共同散件、运营节奏等）；详情页可切换前期/中期/后期查看站位与操作 |
 | PWA | manifest、Service Worker、离线外壳；`/api/*` 不缓存 |
+| Android App | 站内直链下载的 WebView 客户端（包名 `com.syuii.chanyiju`）；加载同站点，分享图可保存到下载目录 |
 
 ### 范围说明
 
@@ -92,6 +93,16 @@ npm run start         # http://localhost:3000
 未配置 SMTP 时，登录接口会返回 `devCode` 并在页面显示验证码；仅适用于本地开发，公开站点必须先完成 SMTP 配置。
 
 数据库默认位于 `data/yice.db`（WAL 模式），首次使用自动创建。`data/` 下的数据库与运行状态文件、`.env.local` 已在 `.gitignore` 中忽略。
+
+## Android App
+
+安卓安装包在站内直链下载：`/downloads/chanyiju-android-1.0.0.apk`，入口在页脚「安卓 App」和「我的 → 下载安卓 App」。
+
+- 包名 `com.syuii.chanyiju`，应用名「铲奕局」，当前版本 1.0.0。
+- 使用 Android WebView 加载 `https://jcc.syuii.com/`，不内置页面代码，站内更新即时生效。
+- 站外链接用系统浏览器打开；返回键优先网页后退；分享图可保存到系统下载目录（Android 10+）。
+- 构建方式、签名说明与发布流程见 [android/README.md](android/README.md)。
+- 签名密钥由维护者保存在仓库外；升级同一 App 必须复用同一把密钥。
 
 ## 常用命令
 

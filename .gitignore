@@ -20,6 +20,15 @@ data/sync-watch-state.json
 data/sync-watch-state.json.*.tmp
 data/sync-check.lock
 
+# Android 构建产物与本机配置
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/keystore.properties
+android/*.jks
+android/keystore/
+
 # 内部资料（保留本地，不提交 GitHub）
 交接文档.md
 整站对照审计-2026-12-16.md
