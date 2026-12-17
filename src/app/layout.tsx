@@ -20,7 +20,7 @@ import './styles/battle-mode.css';
 import './styles/recommend-v2.css';
 import './styles/round2.css';
 import './styles/site-account.css';
-import './styles/home-app-banner.css';
+import './styles/site-nav-app.css';
 import { AppProviders } from '@/components/providers';
 import { AuthUiProvider } from '@/components/auth-ui';
 import { AppShell } from '@/components/app-shell';

@@ -1,0 +1,49 @@
+/* 导航栏内的 Android App 下载入口 */
+.topnav-app-download {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #0fa697 0%, #087c76 100%);
+  color: #ffffff !important;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px rgba(8, 124, 118, 0.18);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+}
+
+.topnav-app-download:hover {
+  box-shadow: 0 8px 20px rgba(8, 124, 118, 0.28);
+  filter: saturate(1.05);
+  transform: translateY(-1px);
+}
+
+.topnav-app-download svg {
+  flex: none;
+}
+
+.topbar-icon-btn.topbar-app-download {
+  color: var(--accent-dark) !important;
+}
+
+@media (max-width: 1180px) {
+  .topnav-app-download {
+    width: 36px;
+    padding: 0;
+  }
+
+  .topnav-app-download span {
+    display: none;
+  }
+}
+
+@media (max-width: 980px) {
+  .topnav-app-download {
+    width: 34px;
+    height: 34px;
+  }
+}

@@ -14,6 +14,7 @@ import {
   QrCode,
   Search,
   Shield,
+  Smartphone,
   Sparkles,
   Star,
   Swords,
@@ -305,6 +306,16 @@ export function AppShell({
               <Star size={17} aria-hidden="true" />
               <span>我的收藏</span>
             </Link>
+            <a
+              href="/downloads/chanyiju-android-latest.apk"
+              download
+              className="topnav-app-download"
+              aria-label="下载安卓 App"
+              title="下载安卓 App"
+            >
+              <Smartphone size={15} aria-hidden="true" />
+              <span>下载 App</span>
+            </a>
             <ThemeToggle />
             <Link href="/inbox" className="topnav-bell" aria-label="站内消息" title="站内消息">
               <Bell size={18} />
@@ -357,6 +368,17 @@ export function AppShell({
             <Suspense fallback={<SeasonSwitcherFallback />}>
               <SeasonSwitcher seasons={index.seasons} currentSeasonId={index.currentSeasonId} />
             </Suspense>
+            {isHome ? (
+              <a
+                href="/downloads/chanyiju-android-latest.apk"
+                download
+                className="topbar-icon-btn topbar-app-download"
+                aria-label="下载安卓 App"
+                title="下载安卓 App"
+              >
+                <Smartphone size={17} aria-hidden="true" />
+              </a>
+            ) : null}
             <ThemeToggle />
             <Link href="/inbox" className="topbar-icon-btn topbar-inbox" aria-label="站内消息" title="站内消息">
               <Bell size={17} />
