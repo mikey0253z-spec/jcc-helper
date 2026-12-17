@@ -42,6 +42,8 @@ die() { log "失败: $*"; exit 1; }
 exec 9>/var/lock/chanyiju-deploy.lock
 flock -n 9 || die "已有发布任务正在运行"
 
+cd "$APP_DIR"
+
 run_app() {
   runuser -u "$RUN_USER" -- env HOME="$APP_DIR" PATH="$NODE_BIN:/usr/local/bin:/usr/bin:/bin" "$@"
 }
