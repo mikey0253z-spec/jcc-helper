@@ -3,51 +3,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import clsx from 'clsx';
-import { pinyin } from 'pinyin-pro';
-import { ArrowUpRight, Check, Copy, Search, Star, ThumbsUp } from 'lucide-react';
+import { ArrowUpRight, Check, Copy, Star, ThumbsUp } from 'lucide-react';
 import { formatTimeText } from '@/lib/display';
-import { textMatches } from '@/lib/lineup-search';
-import {
-  copyText,
-  formatCodeText,
-  VOTE_OPTIONS,
-  verdictFor,
-  type OfficialCodeCard,
-} from '@/lib/official-codes';
-import { rememberCodeSnapshots } from '@/lib/code-favorites';
+import { VOTE_OPTIONS, verdictFor, type OfficialCodeCard } from '@/lib/official-codes';
 import { useToast, useUserData } from './providers';
 import { GameImage } from './game-image';
 import { TierBadge } from './tier-badge';
 
 export type { OfficialCodeCard } from '@/lib/official-codes';
-
-const norm = (value: string) =>
-  value.toLowerCase().replace(/[\s·・\-_#【】、，,.。:：|/]+/g, '');
-
-function subseq(hay: string, needle: string): boolean {
-  let index = 0;
-  for (const ch of hay) {
-    if (ch === needle[index]) index += 1;
-  }
-  return index === needle.length;
-}
-
-function codeMatches(code: OfficialCodeCard, rawQuery: string): boolean {
-  const q = rawQuery.trim().toLowerCase();
-  if (!q) return true;
-  if (textMatches(code.name, q) || textMatches(code.title, q)) return true;
-  if (textMatches(`${code.seasonCode || ''} ${code.seasonName || ''} ${code.seasonSlug}`, q)) return true;
-  if (code.shareCode.toLowerCase().includes(q)) return true;
-  const nq = norm(q);
-  if (!nq) return true;
-  const nameText = norm(code.name);
-  const seasonText = norm(`${code.seasonCode || ''}${code.seasonName || ''}${code.seasonSlug}`);
-  if (subseq(nameText, nq) || (seasonText && subseq(`${seasonText}${nameText}`, nq))) return true;
-  if (nq.length < 2) return false;
-  const py = pinyin(code.name, { toneType: 'none', type: 'array' }).join('').toLowerCase();
-  const pyi = pinyin(code.name, { pattern: 'first', toneType: 'none', type: 'array' }).join('').toLowerCase();
-  return (pyi.startsWith(nq[0]) || py.startsWith(nq[0])) && (subseq(pyi, nq) || subseq(py, nq));
-}
 
 /** 阵容码的票数回填、投票（按卡片独立 pending，失败只回滚当前卡） */
 export function useOfficialCodeVotes(initialCodes: OfficialCodeCard[]) {
@@ -271,139 +234,5 @@ export function OfficialCodeCardView({
         </div>
       </div>
     </article>
-  );
-}
-
-export function OfficialCodes({
-  seasonSlug,
-  initialCodes,
-}: {
-  seasonSlug: string;
-  initialCodes: OfficialCodeCard[];
-}) {
-  const { toast } = useToast();
-  const { isCodeFav, toggleCodeFav, codeFavEntries } = useUserData();
-  const { codes, vote, pendingIds } = useOfficialCodeVotes(initialCodes);
-  const [query, setQuery] = useState('');
-  const [tier, setTier] = useState('all');
-  const [copiedId, setCopiedId] = useState<string | null>(null);
-
-  const favoriteIds = useMemo(
-    () => new Set(codeFavEntries().map((entry) => entry.id)),
-    [codeFavEntries],
-  );
-
-  // 已收藏的码在页面上出现时刷新本机快照（跨设备收藏也能补上数据）
-  useEffect(() => {
-    const favorited = codes.filter((code) => favoriteIds.has(code.voteId));
-    if (favorited.length) rememberCodeSnapshots(favorited);
-  }, [codes, favoriteIds]);
-
-  const shown = useMemo(
-    () =>
-      codes.filter((code) => {
-        if (tier !== 'all' && code.tier !== tier) return false;
-        return codeMatches(code, query);
-      }),
-    [codes, query, tier],
-  );
-
-  const tiers = useMemo(
-    () => ['S', 'A', 'B', 'C', 'D'].filter((item) => codes.some((code) => code.tier === item)),
-    [codes],
-  );
-
-  async function copyCode(code: OfficialCodeCard) {
-    const ok = await copyText(formatCodeText(code.name, code.shareCode));
-    if (!ok) {
-      toast('复制没有成功，请手动选择阵容码复制', 'error');
-      return;
-    }
-    setCopiedId(code.voteId);
-    window.setTimeout(() => setCopiedId((current) => (current === code.voteId ? null : current)), 1800);
-    toast('已复制官方阵容码，到游戏内「阵容 → 导入」使用', 'success');
-  }
-
-  function toggleFavorite(code: OfficialCodeCard) {
-    if (!isCodeFav(code.voteId)) rememberCodeSnapshots([code]);
-    toggleCodeFav(code.voteId);
-  }
-
-  const filtered = Boolean(query.trim()) || tier !== 'all';
-
-  return (
-    <div className="codes-explorer">
-      <div className="codes-toolbar panel panel-flat">
-        <div className="search-box codes-search">
-          <Search size={16} />
-          <input
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="搜阵容名、赛季、阵容码，支持拼音和首字母"
-            aria-label="搜索官方阵容码"
-          />
-        </div>
-        <div className="segmented segmented-sm" role="group" aria-label="按评级筛选">
-          <button type="button" className={tier === 'all' ? 'is-on' : ''} onClick={() => setTier('all')}>
-            全部
-          </button>
-          {tiers.map((item) => (
-            <button key={item} type="button" className={tier === item ? 'is-on' : ''} onClick={() => setTier(item)}>
-              {item} 级
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="codes-meta">
-        <span>
-          共 <b>{codes.length}</b> 个官方阵容码{filtered ? ` · 当前显示 ${shown.length} 个` : ''}
-        </span>
-        <span>排名按当前票数与官方评级 · 投票为本站玩家评价</span>
-      </div>
-
-      {shown.length ? (
-        <div className="code-list">
-          {shown.map((code) => (
-            <OfficialCodeCardView
-              key={code.voteId}
-              code={code}
-              favorite={isCodeFav(code.voteId) || favoriteIds.has(code.voteId)}
-              copied={copiedId === code.voteId}
-              pending={pendingIds.has(code.voteId)}
-              onCopy={copyCode}
-              onVote={vote}
-              onToggleFav={toggleFavorite}
-            />
-          ))}
-        </div>
-      ) : codes.length ? (
-        <div className="empty-state">
-          <Search size={26} />
-          <b>没有找到匹配的官方阵容码</b>
-          <p>换个关键词或评级再试。</p>
-          <button
-            type="button"
-            className="btn btn-sm"
-            onClick={() => {
-              setQuery('');
-              setTier('all');
-            }}
-          >
-            清空搜索与筛选
-          </button>
-        </div>
-      ) : (
-        <div className="empty-state">
-          <Copy size={26} />
-          <b>这个赛季的官方攻略暂未提供阵容码</b>
-          <p>可以切换其他赛季，或先查看官方阵容库。</p>
-          <Link href={`/lineups${seasonSlug ? `?season=${seasonSlug}` : ''}`} className="btn btn-primary btn-sm">
-            去官方阵容库
-          </Link>
-        </div>
-      )}
-    </div>
   );
 }

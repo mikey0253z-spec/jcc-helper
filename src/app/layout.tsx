@@ -22,6 +22,7 @@ import './styles/round2.css';
 import './styles/site-account.css';
 import './styles/site-nav-app.css';
 import './styles/profile-center.css';
+import './styles/codes-redesign.css';
 import { AppProviders } from '@/components/providers';
 import { AuthUiProvider } from '@/components/auth-ui';
 import { AppShell } from '@/components/app-shell';

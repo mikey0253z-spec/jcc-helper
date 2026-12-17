@@ -48,6 +48,7 @@ globals.css → home.css → lineups.css → codex.css → recommend.css → com
 → clean.css → theme.css → shell.css → upgrade.css → redesign.css → unified.css
 → hero-unlock.css → persist.css → compare.css → patches.css → battle-mode.css
 → recommend-v2.css → round2.css → site-account.css → site-nav-app.css → profile-center.css
+→ codes-redesign.css
 ```
 
 - 第二轮新增的图层：`hero-unlock.css`（英雄页需要解锁卡片与解锁条件）、`compare.css`（阵容对比）、`patches.css`（版本解读）、`battle-mode.css`（对局模式弹窗）、`recommend-v2.css`（推荐页快速/进阶重设计）、`round2.css`（图标井、首页细节、移动端安全留白、全站交互收口）。`persist.css` 目前为占位。装备反查功能已整体移除（页面、导航、组件、`reverse.css`、纯函数与单测均删除）。
@@ -145,7 +146,7 @@ AppShell
 | 页面 | 容器 | 最大宽度 |
 |---|---|---|
 | 首页、官方阵容库、阵容详情、智能推荐、图鉴 | `.page-content` 直接承载 | 1408px |
-| 热门阵容码 | `.codes-page` | 1120px 居中 |
+| 热门阵容码 | `.codes-page` | 1408px（与首页同宽；2026-12-18 重构） |
 | 官方公告（公告 / 版本解读） | `.notices-page` | 1080px 居中 |
 | 我的收藏 | `.favorites-view` | 1120px 居中 |
 | 我的 / 个人中心 | `.me-page` | 1408px（与首页同宽；桌面 69/31 双栏） |
@@ -210,7 +211,7 @@ AppShell
 | `/lineups` | `lineups/page.tsx`、`lineup-explorer.tsx` | 页头搜索 → 筛选面板（评级/标签/热门羁绊/仅阵容码）→ 汇总 → 与首页一致的横向阵容表（全量） |
 | `/lineups/[season]/[lineup]` | `lineups/[season]/[lineup]/page.tsx` | 返回行 → 深色原画头图（左文右图）→ 左主栏（站位/出装/海克斯等）320px 以上右栏攻略；移动端上下堆叠 |
 | `/recommend` | `recommend/page.tsx`、`recommend-workbench.tsx` | 页头操作（范围/新的一局）→ 预定栏 → 移动切换 → 左输入（局面/装备/英雄/海克斯）右结果（结果头、最佳卡、缺口、作战卡、共同需求、候选） |
-| `/codes` | `codes/page.tsx`、`official-codes.tsx` | 居中 1120px：搜索+评级筛选 → meta → 阵容码列表（复制/收藏/五档投票）；收藏可跨赛季快照 |
+| `/codes` | `codes/page.tsx`、`codes-explorer.tsx`、`codes/loading.tsx`、`official-codes.tsx` | 1408px：英雄横幅（金克丝原画 + 音乐波形）→ 搜索/评级/只看收藏/排序工具栏 → 阵容码卡片列表（排名、主 C 头像、名称/评级/标签/作者时间、完整英雄头像组、主 C 装备、六位码+复制组合控件、收藏、五档玩家评价、查看阵容）→ 排名说明；移动端为纵向卡片并优先适配单手操作；详见第 11 节 |
 | `/notices` | `notices/page.tsx`、`notices-explorer.tsx`、`patches-explorer.tsx` | 居中 1080px：页头标题 + 顶部标签（公告 / 版本解读，默认公告，`?tab=patches` 切换版本解读）→ 公告为 meta（来源/版本/热修/同步）→ 分类+搜索 → 手风琴列表，正文阅读宽度 ≤760px、行高 1.9；版本解读为筛选工具条 → 双列卡片 → 口径说明 |
 | `/favorites` | `favorites/page.tsx`、`favorites-view.tsx` | 居中 1120px：页头内 Tab（阵容/预定/阵容码）→ 阵容复用阵容表；阵容码复用热门码卡片/快照卡 |
 | `/codex`、`/codex/[tab]` | `codex/page.tsx`、`codex/[tab]/page.tsx`、`codex-explorer.tsx` | 页头（标题+搜索）→ 图鉴 Tab → 工具条 → 内容网格（英雄按费用分组、装备矩阵/列表、羁绊三分组、海克斯品质排序）→ 详情弹窗 |
@@ -404,8 +405,62 @@ AppShell
 - 收藏页 `/favorites` 支持 `tab=lineups|plans|codes`（服务端 `initialTab` + 客户端 `replaceState` + `popstate` 读取），刷新、前进/后退都保持正确标签。
 
 ### 10.5 检查清单
-1. 勿改其他页面布局/样式；个人中心样式改 `profile-center.css`，`layout.tsx` 导入顺序保持 `profile-center.css` 最后。
+1. 勿改其他页面布局/样式；个人中心样式改 `profile-center.css`，热门阵容码样式改 `codes-redesign.css`；`layout.tsx` 导入顺序保持 `profile-center.css` → `codes-redesign.css` 最后。
 2. 个人中心里所有 `<ChevronRight>` 受旧全局 `.lucide-chevron-right{display:none!important}` 影响；`.profile-center .lucide-chevron-right { display:inline-block!important }` 需要保留，并在 ≤820px 用 `.profile-center .pc-stat-arrow{display:none!important}` 隐藏数据入口箭头。
 3. 手机端 360/375/390/430、768、1024、1440、1920 无横向溢出；英雄头像行/码行可容器内横向滚动，不撑破页面。
 4. 新增个人中心相关验证脚本：`research/verify-profile-center.mjs`（接口拦截夹具，写 `research/profile-center-verify/report.json` 与截图）。测试不得写入 `data/yice.db`。
+
+---
+
+## 11. 热门阵容码（`/codes`，2026-12-18 重构）
+
+以用户提供的桌面端/移动端深浅色设计稿为主要视觉依据重构；复用 `/me` 的深色英雄横幅、费用色英雄头像、主 C 装备提取与 TooltipLayer 逻辑。样式独立写在 `src/app/styles/codes-redesign.css`（最后加载，作用域 `.codes-page.codes-redesign` / `.codes-explorer.codes-redesign` / `.cc-*`），不影响收藏页与其它页面。页面主体改为 1408px（与首页同宽）。卡片圆角 12px、按钮 6–8px 属本次设计稿明确要求。
+
+### 11.1 入口与组成
+- `src/app/codes/page.tsx`：`force-dynamic`；读取 `season/q/tier/fav/sort` 查询参数，调用 `getSeason`、`getSeasonsIndex`、`buildOfficialCodes`、`pickSeasonBannerHero`；`tier`/`sort` 在服务端校验，非法值回退 `all` / `overall`。旧 `page-head` 移除，标题信息由页面内部英雄横幅承担。
+- `src/app/codes/loading.tsx`：与真实卡片同尺寸的路由级骨架屏（`.cc-loading`、`.cc-skeleton-hero`、`.cc-skeleton-card`）。
+- 页面结构：`CodesHero`（`.cc-hero`）→ `CodesToolbar`（`.cc-toolbar`）→ 卡片列表（`.cc-list` / `.cc-card`）→ 说明栏（`.cc-footer`）。移动端沿用 AppShell 顶栏和底部导航，页面自身不再创建导航。
+- 官方无阵容码（当前 `1-s1`）：隐藏工具栏/列表，展示「当前赛季暂未提供官方阵容码」+「查看阵容库」+「切换赛季」下拉（真实赛季列表，不写死固定赛季）。搜索无结果/只看收藏为空分别使用指定文案与「清空搜索与筛选」/「查看全部阵容码」。
+- 历史状态：`q`、`tier`、`fav=1`、`sort` 写入 URL（`replaceState` 不增加历史），配合 `history-entry-search.ts` 的 `codes` scope 在刷新、从详情返回、浏览器前进/后退时恢复；`useDebouncedValue(150ms)` 稳定输入后再写入 URL。从详情链接点击前会在捕获阶段再次 `rememberHistorySearch`。
+
+### 11.2 英雄横幅
+- 桌面 132px、移动 94px，始终深色；背景为官方金克丝原画（`pickSeasonBannerHero`：优先金克丝，其次最高评级官方阵容主 C，再其次任意有原画的英雄，随赛季数据变化）；图片右侧 + 渐变遮罩 + `mask-image` 左缘渐隐，失败自动落到渐变；中间为自绘 SVG 音乐波形（44 根柱）与流动曲线，低透明度，不遮挡文字。
+- 桌面标题「热门阵容码」+ 动态数量标签「官方阵容码 N 套」；移动端显示「N 套官方阵容码」与移动竖排副标题。数量取真实 `initialCodes.length`，不写死。
+- 副标题与剪贴板图标提示复制后到游戏内「阵容 → 导入」。
+
+### 11.3 工具栏
+- 搜索：444px×44px（桌面）／整行（移动）；占位「搜阵容名、赛季或阵容码，支持拼音和首字母」；输入有值时显示清空按钮；复用 `textMatches` 并增加英雄名称搜索（子串、去符号子序列、全拼/首字母），保留赛季、阵容码（不区分大小写）搜索。
+- 评级：按 `initialCodes` 中实际存在的级别生成「全部 / S 级 / A 级 ...」；没有的级别不显示。
+- 只看收藏：真实 checkbox（视觉隐藏 + 自定义方框），复用 `codeFavEntries` / `toggleCodeFav`，支持游客与登录同步；与搜索、评级、排序可组合。
+- 排序：按钮 + 自定义 listbox 菜单（Esc/点击外部关闭）；综合排序按服务端综合 `rank`，玩家票数按当前 `total`、官方评级按 `TIER_RANK`、最近更新按 `updatedAt` 倒序，均有稳定次级排序。非综合排序使用当前列表序号（01、02…）并隐藏麦穗，避免误导为综合排名；底部说明随排序切换。
+- 筛选不重排 `rank`：综合排序下过滤后的卡片仍显示原始综合名次（1、2、3…）。
+
+### 11.4 阵容码卡片
+- 桌面单行网格：排名 58px / 主 C 头像 64px / 信息（最大 280px） / 资产区（`1fr`，英雄组+装备） / 复制组合控件 266px / 收藏 44px；1200–1365px 使用窄桌面尺寸，≤1199px 改为两行（信息+收藏在上，资产+复制在下），≤820px 改为纵向移动布局。所有列的起始位置在不同英雄数量下保持一致。
+- 排名：综合排序下前 3 名使用自绘 SVG 麦穗（`cc-rank-1/2/3`，金/银/铜），第 4 名起使用低饱和两位数字（04、05…）；其它排序使用当前序号 `01…` 且无麦穗。
+- 主 C 头像使用 `GameImage` + `carryPic/carryName`，失败回退首字母；名称、头像和「查看阵容」都链接到 `/lineups/<seasonSlug>/<lineupId>`。
+- 阵容信息：`TierBadge`、17.5px 名称（最多 2 行，title 提供完整标题）、真实 `tagName`（新手推荐薄荷色/高手进阶蓝灰色，其它低饱和）；第二行作者 + 更新日期（`formatTimeText`，不虚构）。
+- 英雄组成：由 `buildLineupComposition`（首页、个人中心、阵容码共用）生成**完整**英雄列表（按费用升序稳定排序，保留 `isCarry`）；使用 `.hl-unit` 费用色边框并叠加 `cc-hero-ico` 尺寸；桌面 34px（窄桌面 32px）、移动 24px；保留主 C 金边/圆点；容器内部可横向滚动，不撑破卡片；悬浮复用 `data-tip="hero:<id>"` 的 TooltipLayer。
+- 主 C 装备：`carryItemIds` 口径（官方棋盘主 C 装备 + `carryMain` + `carryBackup` 去重后取前 3 件，全部必须在官方 `items` 中存在）；桌面 30px、移动 22px；缺失时显示「暂无装备」，不补造；悬浮 `data-tip="equip:<id>"`。
+- 阵容码复制：左侧 `<code>` 显示六位真实码（等宽、20–21px、可手动选择），右侧按钮复制完整 `formatCodeText(name, shareCode)`（`【阵容码】#名称#实际阵容码`）；成功 1.8 秒内切换 CheckCheck +「已复制」+ 浅青成功底色并 Toast；失败保留原状态并提示手动复制；继续使用 `copyText`（Clipboard API + textarea 兜底）。
+- 收藏：独立星标按钮，调用 `rememberCodeSnapshots` + `toggleCodeFav`；与普通阵容收藏分开存储；收藏/复制/投票都不触发详情跳转。
+- 玩家评价：固定 `VOTE_OPTIONS` 五档（夯爆了/顶级/人上人/NPC/拉完了），使用 Flame/Crown/ThumbsUp/Meh/ThumbsDown；默认低饱和按钮 + 对应色调图标；总票数为 0 时五键可点 +「暂无投票」，不渲染进度条/百分比；总票数 > 0 时显示 `verdictFor` 结果、真实人数、各档真实百分比（四舍五入）与细分段比例条，`<details>` 统计入口的 title 与点击弹层列出各档真实票数。选中档位以对应色调高亮并带小勾。复用 `useOfficialCodeVotes` 的乐观更新、逐卡 pending、修改/取消（再次点击提交 `value:null`）、失败回滚与 Toast。
+- 排序/搜索/收藏状态不会污染旧 `OfficialCodeCardView`（收藏页仍使用旧组件与旧样式；新页面只使用 `codes-explorer.tsx` 与 `.cc-*`）。
+
+### 11.5 数据扩展
+- `OfficialCodeCard` 新增 `heroes: OfficialCodeHero[]`（key、heroId、name、pic、cost、isCarry）与 `items: OfficialCodeItem[]`（id、name、pic）。由服务端 `buildOfficialCodes(season)` 通过 `buildLineupComposition` 一次生成，避免每张卡请求数据；`carryName/carryPic` 等既有字段保持兼容。
+- `profile.ts` 抽出 `buildLineupComposition`，并导出 `pickSeasonBannerHero`；`buildProfileSeason` 改为调用后者（当前赛季仍优先金克丝，其它赛季按官方评级回退），不改变个人中心行为。
+- 未改投票 API、数据库结构、同步脚本与抓取规则；未引入新依赖。
+
+### 11.6 移动端与响应式
+- ≤820px：移动布局，横幅 94px；搜索整行，第二行评级/只看收藏/综合排序；卡片用 grid areas 重排（头像/主信息/收藏 → 英雄+装备 → 复制 → 评价标题/暂无投票/查看阵容 → 五档按钮）；收藏按钮视觉缩小并去掉边框；英雄 24px、装备 22px、复制控件通栏 44px、投票按钮 38px 高；底部为原有 `mobile-tabs`，`app-main` 底部安全留白使最后一张卡可滚到导航上方。
+- 360px 下通过 380px 断点进一步缩小头像/字号；测试覆盖 360/375/390/414/430/768/1024/1280/1440/1920，无页面级横向溢出、标题与标签不重叠、按钮文字不被截断。
+- 动画 150–220ms；`prefers-reduced-motion` 下关闭过渡/下拉/星星/骨架动画。`cc-hero-ico` 悬停轻微放大；卡片 hover 只变边框，不漂浮。
+
+### 11.7 检查清单
+1. 旧全局 `.lucide-chevron-right{display:none!important}` 会影响本页箭头；保留 `.codes-redesign .lucide-chevron-right{display:inline-block!important}`。
+2. 不要给收藏页换成新卡片；`OfficialCodeCardView` 继续服务于 `/favorites`，新页面只改 `codes-explorer.tsx`。
+3. 新增/修改搜索、排序、卡片组件后，运行 `npm run typecheck`、`npm test`、`npm run build`，并用 `research/verify-codes-redesign.mjs` 验证（投票、收藏、账号同步使用接口拦截夹具，不写数据库）。截图在 `research/codes-redesign-verify/`。
+4. 当前官方数据所有阵容码恰好都有 3 件主 C 装备；缺失/不足路径由 `CodeItems` 与 `carryItemIds` 处理，新增测试 `主 C 装备不足三件时按实际数量返回` 覆盖纯函数口径。
+5. 不改数据库结构和投票算法；若未来扩展跨赛季快照英雄信息，需另行评审同步/快照结构。
 

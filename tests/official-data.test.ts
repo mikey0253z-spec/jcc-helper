@@ -12,6 +12,7 @@ import {
   type RecInput,
   type RecSeason,
 } from '../src/lib/recommend';
+import { buildLineupComposition } from '../src/lib/profile';
 import type { SeasonData, SeasonsIndex } from '../src/lib/types';
 
 const dataDir = path.join(process.cwd(), 'public', 'data');
@@ -371,4 +372,43 @@ test('锁定目标仅可恢复至有效阵容',()=>{
   const saved={lockedId:season.lineups[0].id};
   assert.equal(sanitizeSavedInput(saved,recSeason,makeDefaultInput('')).lockedId,saved.lockedId);
   assert.equal(sanitizeSavedInput(saved,{...recSeason,lineups:[]},makeDefaultInput('')).lockedId,undefined);
+});
+
+test('官方阵容码复用的英雄组成与主 C 装备口径与首页一致', () => {
+  const codes = season.lineups.filter((lineup) => lineup.shareCode);
+  assert.equal(codes.length, 13);
+  for (const lineup of codes) {
+    const composition = buildLineupComposition(season, lineup);
+    assert.equal(composition.units.length, lineup.board.length);
+    assert.ok(composition.units.every((unit) => unit.heroId && unit.name && unit.pic));
+    assert.equal(composition.items.length, 3);
+    assert.ok(composition.items.every((item) => season.items[item.id]));
+    const costs = composition.units.map((unit) => unit.cost);
+    assert.deepEqual(costs, costs.slice().sort((a, b) => a - b));
+    const carryIds = new Set(lineup.carries);
+    assert.deepEqual(
+      composition.units.map((unit) => unit.isCarry),
+      composition.units.map((unit) => carryIds.has(unit.heroId)),
+    );
+  }
+  const jinx = codes.find((lineup) => (lineup.name || '').includes('金克丝'))!;
+  assert.deepEqual(buildLineupComposition(season, jinx).items.map((item) => item.id), ['2010', '2001', '2037']);
+});
+
+test('主 C 装备不足三件时按实际数量返回，不补造装备', () => {
+  const lineup = season.lineups.find((item) => item.shareCode)!;
+  const mainCarry = lineup.carries[0] || lineup.board[0]?.hero || '';
+  const onlyItem = Object.values(season.items)[0].id;
+  const synthetic = {
+    ...lineup,
+    carryMain: [],
+    carryBackup: [],
+    board: lineup.board.map((unit) => ({
+      ...unit,
+      items: unit.hero === mainCarry ? [onlyItem] : [],
+    })),
+  };
+  const composition = buildLineupComposition(season, synthetic);
+  assert.deepEqual(composition.items.map((item) => item.id), [onlyItem]);
+  assert.equal(composition.units.length, lineup.board.length);
 });

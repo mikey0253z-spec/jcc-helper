@@ -1,6 +1,7 @@
 import type { SeasonData } from './types';
 import { getVoteSummary } from './db';
 import { TIER_RANK } from './display';
+import { buildLineupComposition } from './profile';
 import type { OfficialCodeCard } from './official-codes';
 
 /** 服务端：按官方攻略里带 shareCode 的阵容生成阵容码列表，按初始票数 + 评级排序 */
@@ -11,6 +12,7 @@ export function buildOfficialCodes(season: SeasonData): OfficialCodeCard[] {
       const carry = season.heroes[lineup.carries[0]] || season.heroes[lineup.board[0]?.hero];
       const voteId = `${season.slug}--${lineup.id}`;
       const summary = getVoteSummary(voteId, null);
+      const composition = buildLineupComposition(season, lineup);
       return {
         voteId,
         seasonSlug: season.slug,
@@ -29,6 +31,8 @@ export function buildOfficialCodes(season: SeasonData): OfficialCodeCard[] {
         counts: summary.counts,
         total: summary.total,
         myVote: null,
+        heroes: composition.units,
+        items: composition.items,
       };
     })
     .sort(

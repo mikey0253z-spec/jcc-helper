@@ -1,6 +1,6 @@
 import type { Lineup, SeasonData } from './types';
 import { keyTraits } from './lineup-search';
-import { splashUrl } from './display';
+import { splashUrl, TIER_RANK } from './display';
 
 /** 个人中心使用的紧凑阵容数据：只包含收藏行与预定卡片会渲染的字段。 */
 export interface ProfileTrait {
@@ -57,9 +57,16 @@ export function carryItemIds(lineup: Lineup, season: Pick<SeasonData, 'heroes' |
     .slice(0, 3);
 }
 
-export function buildProfileLineup(season: SeasonData, lineup: Lineup): ProfileLineup {
-  const mainCarryId = lineup.carries[0] || lineup.board[0]?.hero || '';
-  const carryHero = season.heroes[mainCarryId];
+export interface LineupComposition {
+  units: ProfileUnit[];
+  items: ProfileItem[];
+}
+
+/** 官方阵容的完整英雄组成 + 主 C 推荐装备（首页阵容表 / 阵容库 / 个人中心 / 阵容码共用同一口径）。 */
+export function buildLineupComposition(
+  season: Pick<SeasonData, 'heroes' | 'items'>,
+  lineup: Lineup,
+): LineupComposition {
   const units = lineup.board
     .slice()
     .sort((a, b) => (season.heroes[a.hero]?.cost || 0) - (season.heroes[b.hero]?.cost || 0))
@@ -78,6 +85,21 @@ export function buildProfileLineup(season: SeasonData, lineup: Lineup): ProfileL
     .filter((unit): unit is ProfileUnit => Boolean(unit));
 
   return {
+    units,
+    items: carryItemIds(lineup, season).map((id) => ({
+      id,
+      name: season.items[id].name,
+      pic: season.items[id].pic,
+    })),
+  };
+}
+
+export function buildProfileLineup(season: SeasonData, lineup: Lineup): ProfileLineup {
+  const mainCarryId = lineup.carries[0] || lineup.board[0]?.hero || '';
+  const carryHero = season.heroes[mainCarryId];
+  const composition = buildLineupComposition(season, lineup);
+
+  return {
     id: lineup.id,
     name: lineup.name || lineup.title,
     quality: lineup.quality,
@@ -87,34 +109,44 @@ export function buildProfileLineup(season: SeasonData, lineup: Lineup): ProfileL
     traits: keyTraits(lineup, season)
       .slice(0, 3)
       .map((row) => ({ id: row.trait.id, name: row.trait.name, count: row.count })),
-    units,
-    items: carryItemIds(lineup, season).map((id) => ({
-      id,
-      name: season.items[id].name,
-      pic: season.items[id].pic,
-    })),
+    units: composition.units,
+    items: composition.items,
     splash: splashUrl(season, carryHero),
   };
 }
 
-/** 个人中心横幅默认背景：优先使用金克丝的官方原画，缺失时回退到首位主 C 原画。 */
-function buildHeroSplash(season: SeasonData): { splash: string; portrait: string } {
+export interface SeasonBannerHero {
+  splash: string;
+  portrait: string;
+  name: string;
+}
+
+/**
+ * 赛季横幅代表英雄：优先金克丝（当前设计稿主题），没有时回退到官方评级最高阵容的主 C，
+ * 最后回退到任意有原画的英雄；不依赖某个固定赛季或固定阵容。
+ */
+export function pickSeasonBannerHero(season: SeasonData): SeasonBannerHero {
   const heroes = Object.values(season.heroes);
   const jinx = heroes.find((hero) => hero.name === '金克丝' && splashUrl(season, hero));
   if (jinx) {
-    return { splash: splashUrl(season, jinx), portrait: jinx.pic };
+    return { splash: splashUrl(season, jinx), portrait: jinx.pic, name: jinx.name };
   }
-  for (const lineup of season.lineups) {
+  const rankedLineups = season.lineups
+    .slice()
+    .sort((a, b) => (TIER_RANK[b.quality] || 0) - (TIER_RANK[a.quality] || 0) || b.sortId - a.sortId);
+  for (const lineup of rankedLineups) {
     const carryId = lineup.carries[0] || lineup.board[0]?.hero;
     const carry = carryId ? season.heroes[carryId] : undefined;
     const splash = splashUrl(season, carry);
-    if (splash && carry) return { splash, portrait: carry.pic };
+    if (splash && carry) return { splash, portrait: carry.pic, name: carry.name };
   }
-  return { splash: '', portrait: '' };
+  const painted = heroes.find((hero) => splashUrl(season, hero));
+  if (painted) return { splash: splashUrl(season, painted), portrait: painted.pic, name: painted.name };
+  return { splash: '', portrait: '', name: '' };
 }
 
 export function buildProfileSeason(season: SeasonData): ProfileSeasonPayload {
-  const hero = buildHeroSplash(season);
+  const hero = pickSeasonBannerHero(season);
   return {
     slug: season.slug,
     name: season.name,

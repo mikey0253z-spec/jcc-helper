@@ -1,3 +1,18 @@
+export interface OfficialCodeHero {
+  key: string;
+  heroId: string;
+  name: string;
+  pic: string;
+  cost: number;
+  isCarry: boolean;
+}
+
+export interface OfficialCodeItem {
+  id: string;
+  name: string;
+  pic: string;
+}
+
 export interface OfficialCodeCard {
   voteId: string;
   rank: number;
@@ -17,6 +32,10 @@ export interface OfficialCodeCard {
   counts: number[];
   total: number;
   myVote: number | null;
+  /** 官方阵容完整英雄组成（按费用升序、保留主 C 标记） */
+  heroes: OfficialCodeHero[];
+  /** 主 C 推荐装备（官方棋盘装备 + 主 C 出装，最多 3 件） */
+  items: OfficialCodeItem[];
 }
 
 export const VOTE_OPTIONS = [

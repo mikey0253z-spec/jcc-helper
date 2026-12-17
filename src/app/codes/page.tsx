@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
-import { OfficialCodes } from '@/components/official-codes';
-import { getSeason } from '@/lib/data';
+import { OfficialCodes, type CodeSort } from '@/components/codes-explorer';
+import { getSeason, getSeasonsIndex } from '@/lib/data';
 import { buildOfficialCodes } from '@/lib/official-code-server';
+import { pickSeasonBannerHero } from '@/lib/profile';
 
 export const metadata: Metadata = {
   title: '热门阵容码',
@@ -13,23 +14,44 @@ export const dynamic = 'force-dynamic';
 export default async function CodesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ season?: string }>;
+  searchParams: Promise<{
+    season?: string;
+    q?: string;
+    tier?: string;
+    fav?: string;
+    sort?: string;
+  }>;
 }) {
   const params = await searchParams;
-  const season = await getSeason(params.season);
+  const [season, index] = await Promise.all([getSeason(params.season), getSeasonsIndex()]);
   const initialCodes = buildOfficialCodes(season);
+  const banner = pickSeasonBannerHero(season);
+
+  const codeTiers = new Set(initialCodes.map((code) => code.tier));
+  const tierParam = String(params.tier || '').toUpperCase();
+  const initialTier = codeTiers.has(tierParam) ? tierParam : 'all';
+  const initialSort: CodeSort =
+    params.sort === 'votes' || params.sort === 'tier' || params.sort === 'updated'
+      ? params.sort
+      : 'overall';
 
   return (
-    <div className="codes-page">
-      <div className="page-head">
-        <div>
-          <h1>热门阵容码</h1>
-          <p>
-            {season.seasonCode} {season.name} 官方攻略中带有阵容码的 {initialCodes.length} 套阵容。复制后到游戏内「阵容 → 导入」使用；投票为本站玩家评价。
-          </p>
-        </div>
-      </div>
-      <OfficialCodes seasonSlug={season.slug} initialCodes={initialCodes} />
+    <div className="codes-page codes-redesign">
+      <OfficialCodes
+        key={season.slug}
+        seasonSlug={season.slug}
+        initialCodes={initialCodes}
+        heroSplash={banner.splash}
+        seasons={index.seasons.map((item) => ({
+          slug: item.slug,
+          name: item.name,
+          seasonCode: item.seasonCode,
+        }))}
+        initialQuery={typeof params.q === 'string' ? params.q.slice(0, 80) : ''}
+        initialTier={initialTier}
+        initialFavoriteOnly={params.fav === '1'}
+        initialSort={initialSort}
+      />
     </div>
   );
 }
