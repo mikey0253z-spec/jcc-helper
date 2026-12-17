@@ -57,6 +57,8 @@ keytool -genkeypair -keystore chanyiju-release.jks -alias chanyiju \
 
 产物：`app/build/outputs/apk/release/app-release.apk`。
 
+Gradle wrapper 默认从腾讯云镜像下载 Gradle 8.9（`gradle/wrapper/gradle-wrapper.properties`），如镜像不可用可改回官方地址。
+
 Windows 下项目路径带中文时，`gradle.properties` 已设置 `android.overridePathCheck=true`；若本机工具链仍报路径问题，把 `android/` 复制到纯英文路径再构建即可。
 
 **签名密钥必须长期备份**，以后升级同一个 App 必须使用同一把 keystore，否则已安装用户无法覆盖安装。

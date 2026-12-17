@@ -100,7 +100,7 @@ npm run start         # http://localhost:3000
 
 - 包名 `com.syuii.chanyiju`，应用名「铲奕局」，当前版本 1.0.0。
 - 使用 Android WebView 加载 `https://jcc.syuii.com/`，不内置页面代码，站内更新即时生效。
-- 站外链接用系统浏览器打开；返回键优先网页后退；分享图可保存到系统下载目录（Android 10+）。
+- 最低 Android 8.0（API 26）；站外链接用系统浏览器打开；返回键优先网页后退；分享图可保存到系统下载目录（Android 10+）。
 - 构建方式、签名说明与发布流程见 [android/README.md](android/README.md)。
 - 签名密钥由维护者保存在仓库外；升级同一 App 必须复用同一把密钥。
 
