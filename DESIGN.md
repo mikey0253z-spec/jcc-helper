@@ -47,7 +47,7 @@
 globals.css → home.css → lineups.css → codex.css → recommend.css → community.css
 → clean.css → theme.css → shell.css → upgrade.css → redesign.css → unified.css
 → hero-unlock.css → persist.css → compare.css → patches.css → battle-mode.css
-→ recommend-v2.css → round2.css
+→ recommend-v2.css → round2.css → site-account.css → site-nav-app.css → profile-center.css
 ```
 
 - 第二轮新增的图层：`hero-unlock.css`（英雄页需要解锁卡片与解锁条件）、`compare.css`（阵容对比）、`patches.css`（版本解读）、`battle-mode.css`（对局模式弹窗）、`recommend-v2.css`（推荐页快速/进阶重设计）、`round2.css`（图标井、首页细节、移动端安全留白、全站交互收口）。`persist.css` 目前为占位。装备反查功能已整体移除（页面、导航、组件、`reverse.css`、纯函数与单测均删除）。
@@ -148,7 +148,7 @@ AppShell
 | 热门阵容码 | `.codes-page` | 1120px 居中 |
 | 官方公告（公告 / 版本解读） | `.notices-page` | 1080px 居中 |
 | 我的收藏 | `.favorites-view` | 1120px 居中 |
-| 我的 | `.me-page` | 1040px 居中 |
+| 我的 / 个人中心 | `.me-page` | 1408px（与首页同宽；桌面 69/31 双栏） |
 | 站内消息 | `.inbox-page` | 960px 居中 |
 | 意见反馈 | `.feedback-page` | 860px 居中 |
 | 隐私说明 | `.privacy-page` | 1080px 居中 |
@@ -214,7 +214,7 @@ AppShell
 | `/notices` | `notices/page.tsx`、`notices-explorer.tsx`、`patches-explorer.tsx` | 居中 1080px：页头标题 + 顶部标签（公告 / 版本解读，默认公告，`?tab=patches` 切换版本解读）→ 公告为 meta（来源/版本/热修/同步）→ 分类+搜索 → 手风琴列表，正文阅读宽度 ≤760px、行高 1.9；版本解读为筛选工具条 → 双列卡片 → 口径说明 |
 | `/favorites` | `favorites/page.tsx`、`favorites-view.tsx` | 居中 1120px：页头内 Tab（阵容/预定/阵容码）→ 阵容复用阵容表；阵容码复用热门码卡片/快照卡 |
 | `/codex`、`/codex/[tab]` | `codex/page.tsx`、`codex/[tab]/page.tsx`、`codex-explorer.tsx` | 页头（标题+搜索）→ 图鉴 Tab → 工具条 → 内容网格（英雄按费用分组、装备矩阵/列表、羁绊三分组、海克斯品质排序）→ 详情弹窗 |
-| `/me` | `me/page.tsx`、`account-center.tsx`、`me-extras.tsx` | 居中 1040px：紧凑账号卡 → 统计三格 → 工具宫格 → 设置列表；账号/登录为弹窗 |
+| `/me` | `me/page.tsx`、`profile-center.tsx`、`profile-favorites.tsx`、`profile-plans.tsx`、`account-dialog.tsx` | 1408px：英雄横幅 + 四个数据入口（同一张卡片）→ 桌面 69/31 双栏（最近收藏/阵容码 ｜ 本局预定 + 开始智能推荐）→ 管理员工具（仅管理员）→ 账号与支持栏；移动端单栏且预定在前；登录/账号设置仍为弹窗 |
 | `/inbox` | `inbox-panel.tsx` | 居中 960px：页头 → 消息卡片列表；未登录显示空状态与去登录 |
 | `/feedback` | `feedback/page.tsx`、`feedback-form.tsx` | 居中 860px：页头 → 表单卡片（输入框 6px 圆角、主按钮提交） |
 | `/privacy` | `privacy/page.tsx` | 居中 1080px：返回链接 → 标题/说明 → 两列要点卡片 → 底部说明 |
@@ -365,3 +365,47 @@ AppShell
 - **URL 状态**：`unlock=1` 作为英雄页筛选参数，与 `q`、`cost` 一起走现有图鉴 URL 同步/刷新/浏览器后退恢复逻辑；`需要解锁` 模式下不写 `cost`。
 - **真实费用（7 费）**：官方 `chess.js` 的 `price` 把 4 位英雄记成 5 费，实际为 7 费。`hero-unlocks.json` 同时保存 `cost`（真实费用）与 `slots`；英雄页的费用筛选按钮、分组、卡片角标、解锁卡、详情弹窗依次按真实费用渲染（`7 费英雄 4`：史密奇 / 洛 / 纳什男爵 / 娑娜），`cost=7` 可写入 URL 并在服务端恢复；`cost-7` 使用独立玫红配色（`--cost-color`、`cost-bg-7`、`cost-c7`）。全局英雄悬停提示同样应用该费用覆盖。推荐评分等其它模块仍使用官方 `cost` 字段，不改动算法口径。
 - **样式**：全部写在 `src/app/styles/hero-unlock.css`（卡片 8px、按钮 6px、条件文本 12.5px、使用 `--panel/--line/--ink/--ink-2/--muted/--accent/--accent-soft/--gold-text` 语义变量），深浅色均适配。
+
+---
+
+## 10. 个人中心（`/me`，2026-12-18）
+
+以用户提供的深色/浅色设计稿为主要视觉依据，复用现有 `/me` 路由；样式独立写在 `src/app/styles/profile-center.css`（`profile-center.css` 最后加载，`site-account.css`、`site-nav-app.css` 之后），类名统一以 `.pc-` / `.profile-center` 作用域隔离，不改其他页面的布局与视觉。个人中心卡片 12–14px、按钮 6–8px 是本次设计稿明确要求的例外，其余区域继续沿用全站 8px/6px 规范。
+
+### 10.1 入口与结构
+- 已登录：桌面顶栏 `.topnav-account-icon` 与移动顶栏 `.topbar-account-user` 均为 `<Link href="/me">`，不再打开账号设置弹窗；在 `/me` 时加 `is-current`，头像增加品牌色细描边（`aria-current="page"`）。
+- 未登录：顶栏仍是「登录 / 注册」按钮，打开现有登录弹窗；登录过程中不跳转页面，成功后 `refreshUser()` 即时刷新用户、头像与个人中心；游客的本地收藏、预定与阵容码收藏照常显示。
+- 页面结构（不再使用旧 `AccountCenter` / `MeExtras`，两个文件已删除）：
+  1. `.pc-profile-card`：`ProfileHero` + `ProfileStats` 合并为一张卡片。
+  2. `.pc-main-grid`：最近收藏（阵容 / 阵容码）与「本局预定 + 开始智能推荐」。
+  3. `.pc-admin-card`：仅管理员可见的官方数据刷新工具。
+  4. `.pc-support`：账号安全 / 意见反馈 / 隐私说明 / 下载安卓 App（App UA 下隐藏）/ 添加到桌面（有 PWA 安装提示时）/ 退出登录或登录。
+  5. 退出登录使用站内二次确认弹窗（`.pc-confirm`，ESC/遮罩关闭、焦点锁定、busy 状态）。
+
+### 10.2 英雄横幅与数据入口
+- 横幅桌面高 228px、移动 194px，始终为深色；默认背景使用当前赛季官方英雄「金克丝」原画（`splashUrl(season, hero)`，与首页/详情页同一资源规则，缺失时回退首位主 C 原画）；`<img>` 置右 + 左侧深青/深蓝渐变遮罩 + 低透明曲线装饰；图片加载失败保留渐变兜底。禁止使用设计稿截图作背景。
+- 头像 110px（移动 72px），沿用 `UserAvatar`（邮箱头像/首字母兜底）；外圈薄荷青细描边，右下绿色在线点。
+- 昵称默认「棋逢对手」（未设置昵称时），字号 31px 白色加粗；旁边铅笔图标打开账号设置的「个人资料」分区。
+- 邮箱在个人中心只显示脱敏值（`maskEmail`，例如 `14*****78@qq.com`）；账号设置中显示完整邮箱。
+- 同步状态来自真实上下文：`syncing` →「正在同步」；否则 `syncError` →「同步失败」；否则 `lastSyncAt` →「已同步」；否则「尚未同步」。同步中图标旋转、按钮禁用并防重复提交。
+- 四个数据入口等分排列（桌面图标+标签+数字+箭头，竖向细分隔线；移动四等分上下结构，≤340px 变 2×2）：收藏阵容（当前赛季有效收藏数）、本局预定（N / 4）、收藏阵容码（真实收藏数）、未读消息（`unreadCount`）。链接分别到 `/favorites?season=<slug>&tab=lineups|plans|codes` 与 `/inbox`。
+
+### 10.3 最近收藏与本局预定
+- 左侧「最近收藏」默认阵容标签，最多展示最近 3 条有效收藏（`favEntries` 已按收藏时间倒序，按当前赛季阵容过滤）；行内复用官方英雄头像（`.hl-unit` 费用色边框）、主 C 装备（`.hl-item`）与 `TierBadge`；取消收藏只更新状态与数量，不触发行跳转（`data-href` + `stopPropagation`）。
+- 阵容码标签最多 3 条：优先匹配当前赛季官方阵容码 `initialCodes`，否则读取本机 `yice:code-cache:v1` 快照；展示名称、相关英雄、码、复制与取消收藏；跨赛季快照只有主 C 信息时展示主 C 头像 + 名称，不编造英雄或码。保留「快照缺失」兜底与对应入口。
+- 空状态：阵容 / 阵容码 / 预定均有线性图标、说明与对应入口按钮（阵容库、阵容码页、去预定阵容）。
+- 右侧「本局预定」：数量取 `activePlanIds(season.slug)` 中当前赛季有效的 id（最多 4 套，按时间倒序）；卡片 86px，左文右主 C 原画 + 渐变遮罩，展示名称与 3 件主 C 装备；**自然扩展列表，3–4 套全部可见**。底部主按钮「开始智能推荐」链接 `/recommend?season=<slug>&mode=plan`，下方说明数字随实际预定数量变化；无预定时显示空状态并隐藏推荐按钮。
+- 推荐页：`RecommendWorkbench` 新增 `initialPlanMode`。仅当 `hydrated && !authLoading` 后读取当前赛季 `activePlanIds`，过滤有效 id 后设置 `plannedLineupIds` 与 `mode: 'plan'`；其他 `RecInput` 字段（英雄、装备、海克斯、阶段、锁定等）保持不变。不得在数据未就绪时误报「还没有预定」；处理只执行一次（ref）。
+
+### 10.4 账号设置弹窗
+- `AccountDialog` 账号模式顶部标题「账号设置」，三个分区：个人资料（头像、完整邮箱、昵称保存）、账号安全（设置/修改密码按钮，密码输入框仅在点击后展开，保存后 `refreshUser()`）、数据同步（真实状态、最近同步时间、立即同步按钮）。
+- `AuthUiProvider` 的 `openAccount(section?)` 支持 `'profile' | 'security' | 'sync'`；个人中心「账号设置」/铅笔 → `profile`，底部「账号安全」→ `security`。登录弹窗的邮箱验证码、密码登录、ESC、焦点锁定与错误提示均保留。
+- `useUserData` 新增：`hasPassword`（来自 `/api/me`）、`syncError`（最近一次同步失败标记）、`syncNow()`（防重复的手动同步）；未改数据库结构。
+- 收藏页 `/favorites` 支持 `tab=lineups|plans|codes`（服务端 `initialTab` + 客户端 `replaceState` + `popstate` 读取），刷新、前进/后退都保持正确标签。
+
+### 10.5 检查清单
+1. 勿改其他页面布局/样式；个人中心样式改 `profile-center.css`，`layout.tsx` 导入顺序保持 `profile-center.css` 最后。
+2. 个人中心里所有 `<ChevronRight>` 受旧全局 `.lucide-chevron-right{display:none!important}` 影响；`.profile-center .lucide-chevron-right { display:inline-block!important }` 需要保留，并在 ≤820px 用 `.profile-center .pc-stat-arrow{display:none!important}` 隐藏数据入口箭头。
+3. 手机端 360/375/390/430、768、1024、1440、1920 无横向溢出；英雄头像行/码行可容器内横向滚动，不撑破页面。
+4. 新增个人中心相关验证脚本：`research/verify-profile-center.mjs`（接口拦截夹具，写 `research/profile-center-verify/report.json` 与截图）。测试不得写入 `data/yice.db`。
+

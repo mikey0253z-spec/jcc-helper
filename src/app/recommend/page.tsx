@@ -17,6 +17,7 @@ export default async function RecommendPage({
   const planId = params.plan && season.lineups.some((lineup) => lineup.id === params.plan) ? params.plan : '';
   const lineupId = params.lineup && season.lineups.some((lineup) => lineup.id === params.lineup) ? params.lineup : '';
   const mode = params.mode === 'advanced' ? 'advanced' : params.mode === 'quick' ? 'quick' : '';
+  const initialPlanMode = params.mode === 'plan';
 
   return (
     <RecommendWorkbench
@@ -36,6 +37,7 @@ export default async function RecommendPage({
       initialPlanId={planId}
       initialLineupId={lineupId}
       initialMode={mode}
+      initialPlanMode={initialPlanMode}
     />
   );
 }

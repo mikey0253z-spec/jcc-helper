@@ -4,11 +4,13 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 import { AccountDialog } from './account-dialog';
 
 export type AuthModalMode = 'login' | 'account';
+export type AccountSection = 'profile' | 'security' | 'sync';
 
 interface AuthUiContextValue {
   mode: AuthModalMode | null;
+  accountSection: AccountSection;
   openLogin: () => void;
-  openAccount: () => void;
+  openAccount: (section?: AccountSection) => void;
   closeAuth: () => void;
 }
 
@@ -22,18 +24,22 @@ export function useAuthUi() {
 
 export function AuthUiProvider({ children }: { children: ReactNode }) {
   const [mode, setMode] = useState<AuthModalMode | null>(null);
+  const [accountSection, setAccountSection] = useState<AccountSection>('profile');
   const openLogin = useCallback(() => setMode('login'), []);
-  const openAccount = useCallback(() => setMode('account'), []);
+  const openAccount = useCallback((section: AccountSection = 'profile') => {
+    setAccountSection(section);
+    setMode('account');
+  }, []);
   const closeAuth = useCallback(() => setMode(null), []);
   const value = useMemo<AuthUiContextValue>(
-    () => ({ mode, openLogin, openAccount, closeAuth }),
-    [closeAuth, mode, openAccount, openLogin],
+    () => ({ mode, accountSection, openLogin, openAccount, closeAuth }),
+    [accountSection, closeAuth, mode, openAccount, openLogin],
   );
 
   return (
     <AuthUiContext.Provider value={value}>
       {children}
-      {mode ? <AccountDialog mode={mode} onClose={closeAuth} /> : null}
+      {mode ? <AccountDialog mode={mode} initialSection={accountSection} onClose={closeAuth} /> : null}
     </AuthUiContext.Provider>
   );
 }

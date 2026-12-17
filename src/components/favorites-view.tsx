@@ -22,12 +22,18 @@ import { OfficialCodeCardView, useOfficialCodeVotes } from './official-codes';
 
 type FavTab = 'lineups' | 'plans' | 'codes';
 
+function isFavTab(value: string | null): value is FavTab {
+  return value === 'lineups' || value === 'plans' || value === 'codes';
+}
+
 export function FavoritesView({
   season,
   initialCodes,
+  initialTab = 'lineups',
 }: {
   season: SeasonData;
   initialCodes: OfficialCodeCard[];
+  initialTab?: FavTab;
 }) {
   const { toast } = useToast();
   const { openLogin } = useAuthUi();
@@ -41,7 +47,7 @@ export function FavoritesView({
     favEntries,
     codeFavEntries,
   } = useUserData();
-  const [tab, setTab] = useState<FavTab>('lineups');
+  const [tab, setTab] = useState<FavTab>(initialTab);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [snapshots, setSnapshots] = useState<Record<string, CodeFavSnapshot>>({});
   const { codes, vote, pendingIds } = useOfficialCodeVotes(initialCodes);
@@ -49,6 +55,28 @@ export function FavoritesView({
   useEffect(() => {
     setSnapshots(readCodeSnapshots());
   }, []);
+
+  useEffect(() => {
+    setTab(initialTab);
+  }, [initialTab]);
+
+  // 标签状态写入 URL（replaceState 不增加历史）；刷新、前进/后退都以地址栏为准。
+  useEffect(() => {
+    const readTabFromUrl = () => {
+      const value = new URLSearchParams(window.location.search).get('tab');
+      if (isFavTab(value)) setTab(value);
+    };
+    readTabFromUrl();
+    window.addEventListener('popstate', readTabFromUrl);
+    return () => window.removeEventListener('popstate', readTabFromUrl);
+  }, []);
+
+  function switchTab(next: FavTab) {
+    setTab(next);
+    const url = new URL(window.location.href);
+    url.searchParams.set('tab', next);
+    window.history.replaceState(window.history.state, '', url.toString());
+  }
 
   const favoriteEntries = favEntries(season.slug);
   const favoriteLineups = useMemo(
@@ -135,7 +163,7 @@ export function FavoritesView({
                 role="tab"
                 aria-selected={tab === item.key}
                 className={clsx(tab === item.key && 'is-on')}
-                onClick={() => setTab(item.key)}
+                onClick={() => switchTab(item.key)}
               >
                 {item.icon} {item.label} <em>{item.count}</em>
               </button>

@@ -64,12 +64,18 @@ const STORAGE_KEY = 'yice:userdata:v1';
 interface UserDataContextValue {
   user: User | null;
   isAdmin: boolean;
+  /** 是否已设置登录密码（来自 /api/me） */
+  hasPassword: boolean;
   authLoading: boolean;
   unreadCount: number;
   syncing: boolean;
+  /** 最近一次同步是否失败；成功后清除 */
+  syncError: boolean;
   lastSyncAt: number | null;
   refreshUser: () => Promise<void>;
   refreshInbox: () => Promise<void>;
+  /** 手动同步：把本机收藏/预定合并到账号并取回服务端结果，返回是否成功 */
+  syncNow: () => Promise<boolean>;
   logout: () => Promise<void>;
   isFav: (season: string, id: string) => boolean;
   isPlanned: (season: string, id: string) => boolean;
@@ -133,14 +139,17 @@ function UserDataProvider({ children }: { children: ReactNode }) {
   const { toast } = useToast();
   const [user, setUser] = useState<User | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [hasPassword, setHasPassword] = useState(false);
   const [authLoading, setAuthLoading] = useState(true);
   const [unreadCount, setUnreadCount] = useState(0);
   const [syncing, setSyncing] = useState(false);
+  const [syncError, setSyncError] = useState(false);
   const [lastSyncAt, setLastSyncAt] = useState<number | null>(null);
   const [maps, setMaps] = useState<SyncMap>({});
   const mapsRef = useRef<SyncMap>({});
   const timerRef = useRef<number | null>(null);
   const bootedRef = useRef(false);
+  const manualSyncRef = useRef(false);
 
   const persist = useCallback((next: SyncMap) => {
     mapsRef.current = next;
@@ -151,6 +160,7 @@ function UserDataProvider({ children }: { children: ReactNode }) {
   const pushMaps = useCallback(
     async (next: SyncMap) => {
       setSyncing(true);
+      setSyncError(false);
       try {
         const res = await fetch('/api/sync', {
           method: 'POST',
@@ -161,16 +171,22 @@ function UserDataProvider({ children }: { children: ReactNode }) {
         if (res.status === 401) {
           setUser(null);
           setIsAdmin(false);
+          setHasPassword(false);
           return;
         }
-        const data = await res.json();
-        if (data.ok && data.maps) {
+        const data = await res.json().catch(() => null);
+        if (res.ok && data?.ok && data.maps) {
           const merged = mergeMaps(next, data.maps);
           persist(merged);
           setLastSyncAt(Date.now());
+        } else if (res.ok) {
+          setSyncError(true);
+        } else {
+          setSyncError(true);
         }
       } catch {
-        /* 离线时本地数据继续保留，下次登录后自动同步 */
+        /* 离线时本地数据继续保留，下次登录或手动同步时再补 */
+        setSyncError(true);
       } finally {
         setSyncing(false);
       }
@@ -192,11 +208,13 @@ function UserDataProvider({ children }: { children: ReactNode }) {
 
   const refreshUser = useCallback(async () => {
     setSyncing(true);
+    setSyncError(false);
     try {
       const res = await fetch('/api/me', { credentials: 'same-origin', cache: 'no-store' });
       if (!res.ok) {
         setUser(null);
         setIsAdmin(false);
+        setHasPassword(false);
         setUnreadCount(0);
         return;
       }
@@ -207,32 +225,81 @@ function UserDataProvider({ children }: { children: ReactNode }) {
       }
       setUser(data.user);
       setIsAdmin(Boolean(data.isAdmin));
+      setHasPassword(Boolean(data.hasPassword));
       setUnreadCount(data.unreadCount || 0);
       const merged = mergeMaps(mapsRef.current, data.maps || {});
       persist(merged);
-      // 让服务端拿到本机新数据，再把结果合并回来
-      const synced = await fetch('/api/sync', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ maps: merged }),
-        credentials: 'same-origin',
-      });
-      if (synced.ok) {
-        const syncData = await synced.json();
-        if (syncData.ok && syncData.maps) {
-          const finalMaps = mergeMaps(merged, syncData.maps);
-          persist(finalMaps);
-          setLastSyncAt(Date.now());
+      // 让服务端拿到本机新数据，再把结果合并回来。
+      // 这段单独捕获：同步失败只标记失败，不影响已经登录的用户状态。
+      try {
+        const synced = await fetch('/api/sync', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ maps: merged }),
+          credentials: 'same-origin',
+        });
+        if (synced.ok) {
+          const syncData = await synced.json().catch(() => null);
+          if (syncData?.ok && syncData.maps) {
+            const finalMaps = mergeMaps(merged, syncData.maps);
+            persist(finalMaps);
+            setLastSyncAt(Date.now());
+          } else {
+            setSyncError(true);
+          }
+        } else if (synced.status !== 401) {
+          setSyncError(true);
         }
+      } catch {
+        setSyncError(true);
       }
     } catch {
       setUser(null);
       setIsAdmin(false);
+      setHasPassword(false);
+      setUnreadCount(0);
     } finally {
       setAuthLoading(false);
       setSyncing(false);
     }
   }, [persist]);
+
+  const syncNow = useCallback(async () => {
+    if (!user || manualSyncRef.current) return false;
+    manualSyncRef.current = true;
+    setSyncing(true);
+    setSyncError(false);
+    try {
+      const res = await fetch('/api/sync', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ maps: mapsRef.current }),
+        credentials: 'same-origin',
+      });
+      if (res.status === 401) {
+        setUser(null);
+        setIsAdmin(false);
+        setHasPassword(false);
+        setUnreadCount(0);
+        return false;
+      }
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.ok || !data.maps) {
+        setSyncError(true);
+        return false;
+      }
+      const merged = mergeMaps(mapsRef.current, data.maps);
+      persist(merged);
+      setLastSyncAt(Date.now());
+      return true;
+    } catch {
+      setSyncError(true);
+      return false;
+    } finally {
+      manualSyncRef.current = false;
+      setSyncing(false);
+    }
+  }, [persist, user]);
 
   useEffect(() => {
     if (bootedRef.current) return;
@@ -258,8 +325,10 @@ function UserDataProvider({ children }: { children: ReactNode }) {
     await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => null);
     setUser(null);
     setIsAdmin(false);
+    setHasPassword(false);
     setUnreadCount(0);
     setLastSyncAt(null);
+    setSyncError(false);
   }, []);
 
   const updateEntry = useCallback(
@@ -293,12 +362,15 @@ function UserDataProvider({ children }: { children: ReactNode }) {
     return {
       user,
       isAdmin,
+      hasPassword,
       authLoading,
       unreadCount,
       syncing,
+      syncError,
       lastSyncAt,
       refreshUser,
       refreshInbox,
+      syncNow,
       logout,
       isFav: (season, id) => isActive(maps, `fav:${season}`, id),
       isPlanned: (season, id) => isActive(maps, `plan:${season}`, id),
@@ -324,7 +396,7 @@ function UserDataProvider({ children }: { children: ReactNode }) {
       },
       toggleCodeFav: (id) => toggleActive('', 'fav:code', id, '收藏阵容码'),
     };
-  }, [authLoading, isAdmin, lastSyncAt, logout, maps, refreshInbox, refreshUser, syncing, toast, unreadCount, updateEntry, user]);
+  }, [authLoading, hasPassword, isAdmin, lastSyncAt, logout, maps, refreshInbox, refreshUser, syncError, syncing, syncNow, toast, unreadCount, updateEntry, user]);
 
   return <UserDataContext.Provider value={value}>{children}</UserDataContext.Provider>;
 }

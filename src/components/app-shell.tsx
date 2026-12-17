@@ -163,7 +163,8 @@ export function AppShell({
   const pathname = usePathname();
   const router = useRouter();
   const { unreadCount, user, authLoading } = useUserData();
-  const { openLogin, openAccount } = useAuthUi();
+  const { openLogin } = useAuthUi();
+  const isMe = pathname === '/me';
   const [menuOpen, setMenuOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [codexOpen, setCodexOpen] = useState(false);
@@ -322,15 +323,15 @@ export function AppShell({
               {unreadCount > 0 ? <i>{unreadCount > 99 ? '99+' : unreadCount}</i> : null}
             </Link>
             {user ? (
-              <button
-                type="button"
-                className="topnav-account topnav-account-icon"
-                title="账号设置"
-                aria-label="账号设置"
-                onClick={openAccount}
+              <Link
+                href="/me"
+                className={clsx('topnav-account topnav-account-icon', isMe && 'is-current')}
+                title="个人中心"
+                aria-label="个人中心"
+                aria-current={isMe ? 'page' : undefined}
               >
                 <UserAvatar user={user} className="topnav-account-avatar" />
-              </button>
+              </Link>
             ) : (
               <button
                 type="button"
@@ -385,15 +386,15 @@ export function AppShell({
               {unreadCount > 0 ? <i>{unreadCount > 99 ? '99+' : unreadCount}</i> : null}
             </Link>
             {user ? (
-              <button
-                type="button"
-                className="topbar-icon-btn topbar-account topbar-account-user"
-                aria-label="账号设置"
-                title="账号设置"
-                onClick={openAccount}
+              <Link
+                href="/me"
+                className={clsx('topbar-icon-btn topbar-account topbar-account-user', isMe && 'is-current')}
+                aria-label="个人中心"
+                title="个人中心"
+                aria-current={isMe ? 'page' : undefined}
               >
                 <UserAvatar user={user} className="topnav-account-avatar topbar-account-avatar" />
-              </button>
+              </Link>
             ) : (
               <button
                 type="button"

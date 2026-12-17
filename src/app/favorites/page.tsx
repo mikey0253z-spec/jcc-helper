@@ -11,10 +11,12 @@ export const metadata: Metadata = {
 export default async function FavoritesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ season?: string }>;
+  searchParams: Promise<{ season?: string; tab?: string }>;
 }) {
   const params = await searchParams;
   const season = await getSeason(params.season);
   const initialCodes = buildOfficialCodes(season);
-  return <FavoritesView season={season} initialCodes={initialCodes} />;
+  const initialTab =
+    params.tab === 'plans' || params.tab === 'codes' || params.tab === 'lineups' ? params.tab : 'lineups';
+  return <FavoritesView season={season} initialCodes={initialCodes} initialTab={initialTab} />;
 }

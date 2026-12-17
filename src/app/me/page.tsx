@@ -1,26 +1,22 @@
 import type { Metadata } from 'next';
-import { AccountCenter } from '@/components/account-center';
-import { MeExtras } from '@/components/me-extras';
-import { getSeasonsIndex } from '@/lib/data';
+import { ProfileCenter } from '@/components/profile-center';
+import { getSeason } from '@/lib/data';
+import { buildOfficialCodes } from '@/lib/official-code-server';
+import { buildProfileSeason } from '@/lib/profile';
 
 export const metadata: Metadata = {
-  title: '我的',
-  description: '账号、收藏、预算阵容、消息与官方数据入口。',
+  title: '个人中心',
+  description: '个人资料、收藏、本局预定、收藏的阵容码、消息与账号设置。',
 };
 
-export default async function MePage() {
-  const index = await getSeasonsIndex();
-  const current = index.seasons.find((season) => season.slug === index.currentSeasonId) || index.seasons[0];
-  return (
-    <div className="me-page">
-      <AccountCenter />
-      <MeExtras
-        seasonSlug={current.slug}
-        seasonCode={current.seasonCode}
-        seasonName={current.name}
-        version={current.version}
-        fetchedAt={current.fetchedAt}
-      />
-    </div>
-  );
+export default async function MePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ season?: string }>;
+}) {
+  const params = await searchParams;
+  const season = await getSeason(params.season);
+  const profile = buildProfileSeason(season);
+  const initialCodes = buildOfficialCodes(season);
+  return <ProfileCenter key={season.slug} profile={profile} initialCodes={initialCodes} />;
 }

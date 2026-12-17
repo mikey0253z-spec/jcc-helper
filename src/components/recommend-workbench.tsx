@@ -62,14 +62,17 @@ export function RecommendWorkbench({
   initialPlanId,
   initialLineupId,
   initialMode = '',
+  initialPlanMode = false,
 }: {
   season: RecSeason & { slug: string; name: string; seasonCode: string; mode: string };
   initialPlanId: string;
   initialLineupId: string;
   initialMode?: '' | 'quick' | 'advanced';
+  /** /recommend?mode=plan：等待账号/本机数据准备完成后自动带入当前赛季的有效预定阵容 */
+  initialPlanMode?: boolean;
 }) {
   const { toast } = useToast();
-  const { activePlanIds } = useUserData();
+  const { activePlanIds, authLoading } = useUserData();
   const [input, setInput] = useState<RecInput>(() => makeDefaultInput(initialPlanId));
   const [hydrated, setHydrated] = useState(false);
   const [pane, setPane] = useState<'in' | 'out'>('in');
@@ -120,6 +123,24 @@ export function RecommendWorkbench({
       };
     });
   }, [initialPlanId]);
+
+  // 从个人中心「开始智能推荐」进入：等本地输入与本机/账号收藏数据准备完成后，
+  // 只带入预定阵容并切到预定模式，不改动阶段、英雄、装备、海克斯等已填局面。
+  const planRequestHandledRef = useRef(false);
+  useEffect(() => {
+    if (!initialPlanMode || planRequestHandledRef.current) return;
+    if (!hydrated || authLoading) return;
+    planRequestHandledRef.current = true;
+    const ids = activePlanIds(season.slug)
+      .filter((id) => season.lineups.some((lineup) => lineup.id === id))
+      .slice(0, 4);
+    if (!ids.length) {
+      toast('还没有本局预定阵容，可在官方阵容库或详情页点「预定」', 'info');
+      return;
+    }
+    setInput((prev) => ({ ...prev, plannedLineupIds: ids, mode: 'plan' }));
+    toast(`已带入 ${ids.length} 套我的预定阵容`, 'success');
+  }, [activePlanIds, authLoading, hydrated, initialPlanMode, season, toast]);
 
   const closePlanPicker = useCallback(() => setShowPlanPicker(false), []);
 

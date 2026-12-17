@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import clsx from 'clsx';
-import { ArrowRight, Check, Cloud, LogOut, Mail, RefreshCw, User, X } from 'lucide-react';
-import type { User as UserType } from '@/lib/types';
+import { ArrowRight, Check, Cloud, KeyRound, Mail, RefreshCw, User, X } from 'lucide-react';
+import { formatDateTime } from '@/lib/display';
+import type { AccountSection } from './auth-ui';
 import { useToast, useUserData } from './providers';
 import { useFocusTrap } from '@/lib/use-focus-trap';
 import { UserAvatar } from './user-avatar';
@@ -17,15 +18,23 @@ function extractError(data: unknown, fallback: string): string {
   return fallback;
 }
 
+const SECTIONS: { key: AccountSection; label: string }[] = [
+  { key: 'profile', label: '个人资料' },
+  { key: 'security', label: '账号安全' },
+  { key: 'sync', label: '数据同步' },
+];
+
 export function AccountDialog({
   mode,
+  initialSection = 'profile',
   onClose,
 }: {
   mode: 'login' | 'account';
+  initialSection?: AccountSection;
   onClose: () => void;
 }) {
   const { toast } = useToast();
-  const { user, syncing, lastSyncAt, refreshUser, logout } = useUserData();
+  const { user, refreshUser } = useUserData();
   const modalRef = useRef<HTMLElement>(null);
   useFocusTrap(true, modalRef);
 
@@ -40,15 +49,6 @@ export function AccountDialog({
   const [verifying, setVerifying] = useState(false);
   const [cooldown, setCooldown] = useState(0);
   const [loginError, setLoginError] = useState('');
-
-  const [nickname, setNickname] = useState('');
-  const [savingNickname, setSavingNickname] = useState(false);
-  const [newPassword, setNewPassword] = useState('');
-  const [savingPassword, setSavingPassword] = useState(false);
-
-  useEffect(() => {
-    if (user) setNickname(user.nickname || '');
-  }, [user]);
 
   useEffect(() => {
     if (mode === 'login' && user) onClose();
@@ -187,68 +187,6 @@ export function AccountDialog({
     } finally {
       setVerifying(false);
     }
-  }
-
-  async function savePassword() {
-    if (newPassword.length < 8) {
-      toast('密码至少需要 8 位', 'error');
-      return;
-    }
-    setSavingPassword(true);
-    try {
-      const res = await fetch('/api/auth/password', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ password: newPassword }),
-        credentials: 'same-origin',
-      });
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        toast(extractError(data, '密码保存失败'), 'error');
-        return;
-      }
-      setNewPassword('');
-      toast('密码已保存，下次可以直接用邮箱 + 密码登录', 'success');
-    } catch {
-      toast('网络不太稳定，请稍后再试', 'error');
-    } finally {
-      setSavingPassword(false);
-    }
-  }
-
-  async function saveNickname() {
-    const value = nickname.trim();
-    if (value && !/^[\u4e00-\u9fa5A-Za-z0-9_]{2,12}$/.test(value)) {
-      toast('昵称需为 2–12 位中英文、数字或下划线', 'error');
-      return;
-    }
-    setSavingNickname(true);
-    try {
-      const res = await fetch('/api/me', {
-        method: 'PATCH',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ nickname: value }),
-        credentials: 'same-origin',
-      });
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        toast(extractError(data, '昵称保存失败'), 'error');
-        return;
-      }
-      await refreshUser();
-      toast(value ? '昵称已保存' : '已恢复显示邮箱', 'success');
-    } catch {
-      toast('网络不太稳定，请稍后再试', 'error');
-    } finally {
-      setSavingNickname(false);
-    }
-  }
-
-  async function handleLogout() {
-    await logout();
-    setNickname('');
-    toast('已退出登录，本机收藏仍保留', 'info');
-    onClose();
   }
 
   if (mode === 'login' && user) return null;
@@ -398,110 +336,223 @@ export function AccountDialog({
             </p>
           </div>
         ) : user ? (
-          <UserPanel
-            user={user}
-            syncing={syncing}
-            lastSyncAt={lastSyncAt}
-            nickname={nickname}
-            setNickname={setNickname}
-            savingNickname={savingNickname}
-            onSaveNickname={saveNickname}
-            newPassword={newPassword}
-            setNewPassword={setNewPassword}
-            savingPassword={savingPassword}
-            onSavePassword={savePassword}
-            onRefresh={async () => {
-              await refreshUser();
-              toast('账号数据已刷新', 'success');
-            }}
-            onLogout={handleLogout}
-          />
+          <>
+            <header className="pc-account-dialog-head">
+              <h2>账号设置</h2>
+              <p>管理个人资料、账号安全与数据同步。</p>
+            </header>
+            <UserPanel initialSection={initialSection} />
+          </>
         ) : null}
       </section>
     </div>
   );
 }
 
-function UserPanel({
-  user,
-  syncing,
-  lastSyncAt,
-  nickname,
-  setNickname,
-  savingNickname,
-  onSaveNickname,
-  newPassword,
-  setNewPassword,
-  savingPassword,
-  onSavePassword,
-  onRefresh,
-  onLogout,
-}: {
-  user: UserType;
-  syncing: boolean;
-  lastSyncAt: number | null;
-  nickname: string;
-  setNickname: (value: string) => void;
-  savingNickname: boolean;
-  onSaveNickname: () => void;
-  newPassword: string;
-  setNewPassword: (value: string) => void;
-  savingPassword: boolean;
-  onSavePassword: () => void;
-  onRefresh: () => Promise<void>;
-  onLogout: () => Promise<void>;
-}) {
+function UserPanel({ initialSection }: { initialSection: AccountSection }) {
+  const { toast } = useToast();
+  const { user, hasPassword, syncing, syncError, lastSyncAt, refreshUser, syncNow } = useUserData();
+  const [section, setSection] = useState<AccountSection>(initialSection);
+  const [nickname, setNickname] = useState(user?.nickname || '');
+  const [savingNickname, setSavingNickname] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
+  const [passwordOpen, setPasswordOpen] = useState(false);
+  const [savingPassword, setSavingPassword] = useState(false);
+
+  useEffect(() => {
+    setSection(initialSection);
+  }, [initialSection]);
+
+  useEffect(() => {
+    if (user) setNickname(user.nickname || '');
+  }, [user]);
+
+  if (!user) return null;
+
+  async function saveNickname() {
+    const value = nickname.trim();
+    if (value && !/^[\u4e00-\u9fa5A-Za-z0-9_]{2,12}$/.test(value)) {
+      toast('昵称需为 2–12 位中英文、数字或下划线', 'error');
+      return;
+    }
+    setSavingNickname(true);
+    try {
+      const res = await fetch('/api/me', {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ nickname: value }),
+        credentials: 'same-origin',
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        toast(extractError(data, '昵称保存失败'), 'error');
+        return;
+      }
+      await refreshUser();
+      toast(value ? '昵称已保存' : '已恢复默认昵称', 'success');
+    } catch {
+      toast('网络不太稳定，请稍后再试', 'error');
+    } finally {
+      setSavingNickname(false);
+    }
+  }
+
+  async function savePassword() {
+    if (newPassword.length < 8) {
+      toast('密码至少需要 8 位', 'error');
+      return;
+    }
+    setSavingPassword(true);
+    try {
+      const res = await fetch('/api/auth/password', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ password: newPassword }),
+        credentials: 'same-origin',
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        toast(extractError(data, '密码保存失败'), 'error');
+        return;
+      }
+      setNewPassword('');
+      setPasswordOpen(false);
+      await refreshUser();
+      toast('密码已保存，下次可以直接用邮箱 + 密码登录', 'success');
+    } catch {
+      toast('网络不太稳定，请稍后再试', 'error');
+    } finally {
+      setSavingPassword(false);
+    }
+  }
+
+  async function handleSync() {
+    const ok = await syncNow();
+    if (ok) {
+      toast('账号数据已同步', 'success');
+    } else {
+      toast('同步没有完成，请稍后重试', 'error');
+    }
+  }
+
+  const statusText = syncing ? '正在同步…' : syncError ? '同步失败' : lastSyncAt ? '已同步' : '尚未同步';
+  const syncDetail = lastSyncAt
+    ? `最近同步：${formatDateTime(new Date(lastSyncAt).toISOString())}`
+    : '还没有完成过一次同步，点右侧按钮立即同步。';
+
   return (
-    <div className="user-panel">
-      <div className="account-profile">
-        <UserAvatar user={user} className="account-profile-avatar" />
-        <div className="account-profile-main">
-          <h2>{user.nickname || '已登录'}</h2>
-          <p>{user.email}</p>
-        </div>
-        <span className={clsx('sync-pill', (syncing || lastSyncAt) && 'is-on')}>
-          <Cloud size={14} /> {syncing ? '同步中…' : lastSyncAt ? `已同步 ${new Date(lastSyncAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}` : '云端同步已开启'}
-        </span>
+    <div className="pc-account-panel">
+      <div className="pc-account-tabs" role="tablist" aria-label="账号设置分类">
+        {SECTIONS.map((item) => (
+          <button
+            key={item.key}
+            type="button"
+            role="tab"
+            aria-selected={section === item.key}
+            className={clsx(section === item.key && 'is-on')}
+            onClick={() => setSection(item.key)}
+          >
+            {item.label}
+          </button>
+        ))}
       </div>
-      <div className="account-nickname-row">
-        <label>
-          <span>昵称（选填）</span>
-          <input
-            type="text"
-            value={nickname}
-            onChange={(event) => setNickname(event.target.value)}
-            maxLength={12}
-            placeholder="2–12 位中英文、数字或下划线"
-          />
-        </label>
-        <button type="button" className="btn" onClick={onSaveNickname} disabled={savingNickname}>
-          {savingNickname ? '保存中…' : '保存昵称'}
-        </button>
-      </div>
-      <div className="account-nickname-row account-password-row">
-        <label>
-          <span>设置 / 修改登录密码（选填）</span>
-          <input
-            type="password"
-            value={newPassword}
-            onChange={(event) => setNewPassword(event.target.value)}
-            maxLength={128}
-            placeholder="至少 8 位，设置后可用邮箱 + 密码登录"
-            autoComplete="new-password"
-          />
-        </label>
-        <button type="button" className="btn" onClick={onSavePassword} disabled={savingPassword || newPassword.length < 8}>
-          {savingPassword ? '保存中…' : '保存密码'}
-        </button>
-      </div>
-      <div className="account-actions">
-        <button type="button" className="btn" onClick={() => void onRefresh()} disabled={syncing}>
-          <RefreshCw size={14} className={syncing ? 'spin' : ''} /> 立即同步
-        </button>
-        <button type="button" className="btn btn-ghost" onClick={() => void onLogout()}>
-          <LogOut size={14} /> 退出登录
-        </button>
-      </div>
+
+      {section === 'profile' ? (
+        <section className="pc-account-section" role="tabpanel" aria-label="个人资料">
+          <div className="pc-account-identity">
+            <UserAvatar user={user} className="pc-account-avatar" />
+            <div className="pc-account-identity-text">
+              <b>{user.nickname || '棋逢对手'}</b>
+              <span>{user.email}</span>
+            </div>
+          </div>
+          <div className="pc-account-field">
+            <label htmlFor="pc-account-nickname">昵称（选填）</label>
+            <div className="pc-account-input-row">
+              <input
+                id="pc-account-nickname"
+                type="text"
+                value={nickname}
+                onChange={(event) => setNickname(event.target.value)}
+                maxLength={12}
+                placeholder="2–12 位中英文、数字或下划线"
+              />
+              <button type="button" className="btn btn-primary" onClick={() => void saveNickname()} disabled={savingNickname}>
+                {savingNickname ? '保存中…' : '保存昵称'}
+              </button>
+            </div>
+            <p className="pc-account-hint">未设置时个人中心显示默认昵称「棋逢对手」。保存后会立即更新页面。</p>
+          </div>
+        </section>
+      ) : null}
+
+      {section === 'security' ? (
+        <section className="pc-account-section" role="tabpanel" aria-label="账号安全">
+          <div className="pc-account-security-row">
+            <span className="pc-account-lock"><KeyRound size={18} /></span>
+            <div className="pc-account-security-text">
+              <b>{hasPassword ? '登录密码' : '登录密码（未设置）'}</b>
+              <span>
+                {hasPassword
+                  ? '已设置登录密码，可随时修改；也可以继续使用邮箱验证码登录。'
+                  : '当前使用邮箱验证码登录；设置后可以直接用邮箱 + 密码登录。'}
+              </span>
+            </div>
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => setPasswordOpen((value) => !value)}
+              aria-expanded={passwordOpen}
+            >
+              {passwordOpen ? '收起' : hasPassword ? '修改密码' : '设置密码'}
+            </button>
+          </div>
+          {passwordOpen ? (
+            <div className="pc-account-password-form">
+              <label htmlFor="pc-account-password">新密码</label>
+              <div className="pc-account-input-row">
+                <input
+                  id="pc-account-password"
+                  type="password"
+                  value={newPassword}
+                  onChange={(event) => setNewPassword(event.target.value)}
+                  maxLength={128}
+                  placeholder="至少 8 位"
+                  autoComplete="new-password"
+                  autoFocus
+                />
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => void savePassword()}
+                  disabled={savingPassword || newPassword.length < 8}
+                >
+                  {savingPassword ? '保存中…' : '保存密码'}
+                </button>
+              </div>
+              <p className="pc-account-hint">密码需为 8–128 位；保存后下次可以直接用邮箱 + 密码登录。</p>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+
+      {section === 'sync' ? (
+        <section className="pc-account-section" role="tabpanel" aria-label="数据同步">
+          <div className="pc-account-sync-row">
+            <span className="pc-account-lock"><Cloud size={18} /></span>
+            <div className="pc-account-security-text">
+              <b>{statusText}</b>
+              <span>{syncDetail}</span>
+            </div>
+            <button type="button" className="btn btn-sm" onClick={() => void handleSync()} disabled={syncing}>
+              <RefreshCw size={14} className={syncing ? 'pc-spin' : ''} /> {syncing ? '正在同步…' : '立即同步'}
+            </button>
+          </div>
+          <p className="pc-account-hint">
+            收藏阵容、本局预定与收藏的阵容码保存在账号里，登录设备之间会同步合并；本机数据不会因为退出登录而清除。
+          </p>
+        </section>
+      ) : null}
     </div>
   );
 }
