@@ -19,3 +19,14 @@ next-env.d.ts
 data/sync-watch-state.json
 data/sync-watch-state.json.*.tmp
 data/sync-check.lock
+
+# 内部资料（保留本地，不提交 GitHub）
+交接文档.md
+整站对照审计-2026-12-16.md
+图鉴页面对照审计.md
+对标站点页面样式与交互清单.md
+金铲铲助手-竞品拆解与完整实现方案.md
+
+# 编辑器与系统文件
+.DS_Store
+Thumbs.db
