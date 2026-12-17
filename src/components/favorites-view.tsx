@@ -13,6 +13,7 @@ import {
   type CodeFavSnapshot,
 } from '@/lib/code-favorites';
 import { useToast, useUserData } from './providers';
+import { useAuthUi } from './auth-ui';
 import { LineupCard } from './lineup-card';
 import { LineupExplorer } from './lineup-explorer';
 import { GameImage } from './game-image';
@@ -29,6 +30,7 @@ export function FavoritesView({
   initialCodes: OfficialCodeCard[];
 }) {
   const { toast } = useToast();
+  const { openLogin } = useAuthUi();
   const {
     user,
     isPlanned,
@@ -143,7 +145,7 @@ export function FavoritesView({
             {subtitle}
             {user ? syncText : (
               <>
-                存在本机浏览器，<Link href="/me">登录</Link>后跨设备同步。
+                存在本机浏览器，<button type="button" className="inline-link-button" onClick={openLogin}>登录</button>后跨设备同步。
               </>
             )}
           </p>

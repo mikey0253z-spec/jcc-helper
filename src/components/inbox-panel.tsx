@@ -5,6 +5,7 @@ import Link from 'next/link';
 import clsx from 'clsx';
 import { Bell, Check, RefreshCw } from 'lucide-react';
 import type { InboxMessage } from '@/lib/types';
+import { useAuthUi } from './auth-ui';
 import { useToast, useUserData } from './providers';
 
 function formatTimestamp(ts: number): string {
@@ -16,6 +17,7 @@ function formatTimestamp(ts: number): string {
 
 export function InboxPanel() {
   const { toast } = useToast();
+  const { openLogin } = useAuthUi();
   const { user, authLoading, unreadCount, refreshInbox } = useUserData();
   const [messages, setMessages] = useState<InboxMessage[]>([]);
   const [loading, setLoading] = useState(false);
@@ -96,7 +98,7 @@ export function InboxPanel() {
           <Bell size={26} />
           <b>登录后查看站内消息</b>
           <p>站内消息只发给登录用户，用于同步提醒、反馈回复与重要通知。</p>
-          <Link href="/me" className="btn btn-primary btn-sm">去登录</Link>
+          <button type="button" className="btn btn-primary btn-sm" onClick={openLogin}>去登录</button>
         </div>
       ) : (
         <>

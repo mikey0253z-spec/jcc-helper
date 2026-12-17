@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { avatarForEmail } from './avatar';
 import type { InboxMessage, SyncMap, User } from './types';
 
 const DB_FILE = process.env.YICE_DB_PATH || path.join(process.cwd(), 'data', 'yice.db');
@@ -15,6 +16,7 @@ export interface UserRow {
   id: string;
   email: string;
   nickname: string | null;
+  avatar_url?: string | null;
   password_hash?: string | null;
   created_at: number;
 }
@@ -29,6 +31,7 @@ export function getDb(): DatabaseSync {
         id TEXT PRIMARY KEY,
         email TEXT NOT NULL UNIQUE COLLATE NOCASE,
         nickname TEXT,
+        avatar_url TEXT,
         password_hash TEXT,
         created_at INTEGER NOT NULL
       );
@@ -87,10 +90,13 @@ export function getDb(): DatabaseSync {
         PRIMARY KEY (user_id, message_id)
       );
     `);
-    // 兼容早期创建的本地数据库：补上可选密码字段。
+    // 兼容早期创建的本地数据库：补上可选字段。
     const userColumns = db.prepare('PRAGMA table_info(users)').all() as unknown as { name: string }[];
     if (!userColumns.some((column) => column.name === 'password_hash')) {
       db.exec('ALTER TABLE users ADD COLUMN password_hash TEXT');
+    }
+    if (!userColumns.some((column) => column.name === 'avatar_url')) {
+      db.exec('ALTER TABLE users ADD COLUMN avatar_url TEXT');
     }
     globalThis.__yiceDb = db;
   }
@@ -106,7 +112,13 @@ export function clearPasswordHash(userId: string) {
 }
 
 export function toUser(row: UserRow): User {
-  return { id: row.id, email: row.email, nickname: row.nickname, createdAt: row.created_at };
+  return {
+    id: row.id,
+    email: row.email,
+    nickname: row.nickname,
+    avatar: row.avatar_url || avatarForEmail(row.email),
+    createdAt: row.created_at,
+  };
 }
 
 export function getUserByEmail(email: string): UserRow | undefined {
@@ -133,14 +145,20 @@ export function createUser(email: string): UserRow {
   const db = getDb();
   const id = crypto.randomUUID();
   const now = Date.now();
-  db.prepare('INSERT INTO users (id, email, nickname, created_at) VALUES (?, ?, NULL, ?)').run(id, email, now);
+  const avatarUrl = avatarForEmail(email);
+  db.prepare('INSERT INTO users (id, email, nickname, avatar_url, created_at) VALUES (?, ?, NULL, ?, ?)').run(
+    id,
+    email,
+    avatarUrl,
+    now,
+  );
   addInboxMessage(
     id,
     '欢迎来到铲奕局',
     '你已成功创建账号。收藏、预定和阵容码收藏会在这里跨设备同步；在「我的」页可以查看消息与反馈。所有游戏数据均来自腾讯官方资料库。',
     '/me',
   );
-  return { id, email, nickname: null, created_at: now };
+  return { id, email, nickname: null, avatar_url: avatarUrl, created_at: now };
 }
 
 export function createSession(userId: string): { token: string; expiresAt: number } {

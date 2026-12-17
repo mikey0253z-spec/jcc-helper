@@ -28,6 +28,8 @@ import { ThemeToggle } from './theme-toggle';
 import { TooltipLayer } from './tooltip-layer';
 import { CompareDock } from './compare-dock';
 import { useUserData } from './providers';
+import { useAuthUi } from './auth-ui';
+import { UserAvatar } from './user-avatar';
 
 interface NavItem {
   href: string;
@@ -160,6 +162,7 @@ export function AppShell({
   const pathname = usePathname();
   const router = useRouter();
   const { unreadCount, user, authLoading } = useUserData();
+  const { openLogin, openAccount } = useAuthUi();
   const [menuOpen, setMenuOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [codexOpen, setCodexOpen] = useState(false);
@@ -167,8 +170,6 @@ export function AppShell({
   const isHome = pathname === '/';
   const currentMeta =
     index.seasons.find((season) => season.slug === index.currentSeasonId) || index.seasons[0];
-  const accountName = user ? user.nickname || user.email?.split('@')[0] || '我的' : '';
-  const accountInitial = (user?.nickname || user?.email || '?').trim().slice(0, 1).toUpperCase();
 
   useEffect(() => {
     setMenuOpen(false);
@@ -310,21 +311,31 @@ export function AppShell({
               {unreadCount > 0 ? <i>{unreadCount > 99 ? '99+' : unreadCount}</i> : null}
             </Link>
             {user ? (
-              <Link href="/me" className="topnav-account" title={user.email || '账号'}>
-                <span className="topnav-account-avatar">{accountInitial}</span>
-                <span className="topnav-account-name">{accountName}</span>
-              </Link>
+              <button
+                type="button"
+                className="topnav-account topnav-account-icon"
+                title="账号设置"
+                aria-label="账号设置"
+                onClick={openAccount}
+              >
+                <UserAvatar user={user} className="topnav-account-avatar" />
+              </button>
             ) : (
-              <Link href="/me" className="topnav-account is-guest">
+              <button
+                type="button"
+                className="topnav-account is-guest"
+                onClick={openLogin}
+                disabled={authLoading}
+              >
                 {authLoading ? '…' : '登录 / 注册'}
-              </Link>
+              </button>
             )}
           </div>
         </div>
       </header>
 
       <div className="app-main" id="main-content">
-        <header className={clsx('topbar', isHome && 'is-home')}>
+        <header className={clsx('topbar', 'has-account', isHome && 'is-home')}>
           <div className="topbar-left">
             <button
               type="button"
@@ -351,6 +362,28 @@ export function AppShell({
               <Bell size={17} />
               {unreadCount > 0 ? <i>{unreadCount > 99 ? '99+' : unreadCount}</i> : null}
             </Link>
+            {user ? (
+              <button
+                type="button"
+                className="topbar-icon-btn topbar-account topbar-account-user"
+                aria-label="账号设置"
+                title="账号设置"
+                onClick={openAccount}
+              >
+                <UserAvatar user={user} className="topnav-account-avatar topbar-account-avatar" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="topbar-icon-btn topbar-account topbar-account-guest"
+                aria-label="登录 / 注册"
+                title="登录 / 注册"
+                onClick={openLogin}
+                disabled={authLoading}
+              >
+                <User size={17} />
+              </button>
+            )}
           </div>
         </header>
 

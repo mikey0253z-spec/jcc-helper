@@ -1,0 +1,180 @@
+/* ==========================================================================
+   首页 App 下载横幅
+   ========================================================================== */
+
+.home-app-banner {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  overflow: hidden;
+  padding: 22px 24px;
+  border-radius: 24px;
+  background:
+    radial-gradient(circle at 88% 18%, rgba(255, 191, 71, 0.52), transparent 34%),
+    radial-gradient(circle at 8% 105%, rgba(125, 245, 221, 0.32), transparent 38%),
+    linear-gradient(125deg, #075e57 0%, #008d77 48%, #0eb2a0 100%);
+  color: #ffffff;
+  box-shadow: 0 18px 42px rgba(0, 107, 92, 0.20);
+}
+
+.home-app-banner::after {
+  content: "";
+  position: absolute;
+  top: -84px;
+  right: 150px;
+  z-index: -1;
+  width: 200px;
+  height: 200px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.home-app-banner-icon {
+  flex: none;
+}
+
+.home-app-banner-icon img {
+  display: block;
+  width: 60px;
+  height: 60px;
+  border-radius: 17px;
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.20);
+  object-fit: cover;
+}
+
+.home-app-banner-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.home-app-banner-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.94);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+
+.home-app-banner h2 {
+  margin: 9px 0 0;
+  color: #ffffff;
+  font-size: clamp(20px, 2vw, 25px);
+  font-weight: 850;
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+}
+
+.home-app-banner p {
+  margin: 6px 0 0;
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.home-app-banner-action {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.home-app-banner-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 148px;
+  height: 46px;
+  padding: 0 22px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #087a67;
+  font-size: 14px;
+  font-weight: 750;
+  white-space: nowrap;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.16);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+
+.home-app-banner-cta:hover {
+  background: #fffdf6;
+  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.20);
+  transform: translateY(-1px);
+}
+
+.home-app-banner-cta:active {
+  transform: scale(0.98);
+}
+
+.home-app-banner-hint {
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 11px;
+}
+
+html[data-theme="dark"] .home-app-banner {
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.35);
+}
+
+@media (max-width: 820px) {
+  .home-app-banner {
+    flex-wrap: wrap;
+    gap: 13px;
+    padding: 18px;
+    border-radius: 22px;
+  }
+
+  .home-app-banner::after {
+    top: -90px;
+    right: -40px;
+  }
+
+  .home-app-banner-icon img {
+    width: 50px;
+    height: 50px;
+    border-radius: 15px;
+  }
+
+  .home-app-banner-copy {
+    flex: 1 1 calc(100% - 63px);
+  }
+
+  .home-app-banner-eyebrow {
+    height: 22px;
+    padding: 0 9px;
+    font-size: 11px;
+  }
+
+  .home-app-banner h2 {
+    margin-top: 7px;
+    font-size: 19px;
+  }
+
+  .home-app-banner p {
+    margin-top: 5px;
+    font-size: 12.5px;
+  }
+
+  .home-app-banner-action {
+    width: 100%;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .home-app-banner-cta {
+    flex: 1;
+    height: 46px;
+  }
+}

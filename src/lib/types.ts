@@ -200,6 +200,7 @@ export interface User {
   id: string;
   email: string;
   nickname: string | null;
+  avatar: string | null;
   createdAt: number;
 }
 

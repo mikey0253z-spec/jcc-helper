@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, Smartphone } from 'lucide-react';
 import { getNotices, getSeason } from '@/lib/data';
 import { TIER_RANK, cleanText, formatTimeText, splashUrl } from '@/lib/display';
 import { keyTraits } from '@/lib/lineup-search';
@@ -117,6 +117,25 @@ export default async function HomePage({
 
   return (
     <div className="home-page home-v2">
+      <section className="home-app-banner" aria-labelledby="home-app-banner-title">
+        <div className="home-app-banner-icon" aria-hidden="true">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/icons/icon-192.png" alt="" width={60} height={60} loading="lazy" decoding="async" />
+        </div>
+        <div className="home-app-banner-copy">
+          <span className="home-app-banner-eyebrow">Android App · 掌上助手</span>
+          <h2 id="home-app-banner-title">下载铲奕局 App，开局更快一步</h2>
+          <p>开屏动画、返回顶部快捷按钮、应用内更新，内容与网页版实时同步。</p>
+        </div>
+        <div className="home-app-banner-action">
+          <a className="home-app-banner-cta" href="/downloads/chanyiju-android-latest.apk" download>
+            <Smartphone size={18} aria-hidden="true" />
+            立即下载
+          </a>
+          <span className="home-app-banner-hint">Android 8.0+ · 最新版</span>
+        </div>
+      </section>
+
       <div className="home-top-grid">
         <HomeHeroCarousel slides={slides} />
 

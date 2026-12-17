@@ -19,7 +19,10 @@ import './styles/patches.css';
 import './styles/battle-mode.css';
 import './styles/recommend-v2.css';
 import './styles/round2.css';
+import './styles/site-account.css';
+import './styles/home-app-banner.css';
 import { AppProviders } from '@/components/providers';
+import { AuthUiProvider } from '@/components/auth-ui';
 import { AppShell } from '@/components/app-shell';
 import { PwaRegister } from '@/components/pwa-register';
 import { getSeasonsIndex } from '@/lib/data';
@@ -67,8 +70,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       </head>
       <body>
         <AppProviders>
-          <AppShell index={index}>{children}</AppShell>
-          <PwaRegister />
+          <AuthUiProvider>
+            <AppShell index={index}>{children}</AppShell>
+            <PwaRegister />
+          </AuthUiProvider>
         </AppProviders>
       </body>
     </html>
