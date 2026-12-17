@@ -92,13 +92,13 @@
     var style = document.createElement('style');
     style.id = 'chanyiju-app-ui-style';
     style.textContent = `
-      #chanyiju-app-ui { position: fixed; right: 12px; bottom: calc(80px + env(safe-area-inset-bottom, 0px)); z-index: 2147482000; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; pointer-events: none; }
-      #chanyiju-app-ui .cy-fab { pointer-events: auto; display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 42px; min-width: 42px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(15, 34, 54, 0.1); background: rgba(255, 255, 255, 0.94); color: #008d77; font: 600 12px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; box-shadow: 0 6px 20px rgba(15, 34, 54, 0.18); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+      #chanyiju-app-ui { position: fixed; right: 12px; bottom: calc(98px + env(safe-area-inset-bottom, 0px)); z-index: 2147482000; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; pointer-events: none; }
+      #chanyiju-app-ui .cy-fab { pointer-events: auto; display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 44px; min-width: 44px; padding: 0 13px; border-radius: 999px; border: 1px solid rgba(14, 27, 42, 0.06); background: rgba(255, 255, 255, 0.90); color: #0fa697; font: 700 12px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; box-shadow: 0 10px 26px rgba(14, 27, 42, 0.16); -webkit-backdrop-filter: blur(16px) saturate(160%); backdrop-filter: blur(16px) saturate(160%); cursor: pointer; -webkit-tap-highlight-color: transparent; }
       #chanyiju-app-ui .cy-fab:active { transform: scale(0.95); }
-      #chanyiju-app-ui .cy-settings { width: 42px; padding: 0; }
+      #chanyiju-app-ui .cy-settings { width: 44px; padding: 0; }
       #chanyiju-app-ui .cy-top { display: none; }
       #chanyiju-app-ui .cy-top svg { width: 16px; height: 16px; }
-      html[data-theme="dark"] #chanyiju-app-ui .cy-fab { background: rgba(21, 34, 54, 0.94); color: #9fe8d8; border-color: rgba(255, 255, 255, 0.12); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35); }
+      html[data-theme="dark"] #chanyiju-app-ui .cy-fab { background: rgba(18, 29, 47, 0.90); color: #7fe7da; border-color: rgba(255, 255, 255, 0.08); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38); }
       @media (min-width: 821px) { #chanyiju-app-ui { bottom: 18px; } }
     `;
     (document.head || document.documentElement).appendChild(style);

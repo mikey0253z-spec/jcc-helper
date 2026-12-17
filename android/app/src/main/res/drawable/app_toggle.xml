@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_checked="true">
+        <layer-list>
+            <item android:width="46dp" android:height="28dp">
+                <shape android:shape="rectangle">
+                    <size android:width="46dp" android:height="28dp" />
+                    <corners android:radius="14dp" />
+                    <solid android:color="#0FA697" />
+                </shape>
+            </item>
+            <item
+                android:width="24dp"
+                android:height="24dp"
+                android:gravity="right|center_vertical"
+                android:right="2dp">
+                <shape android:shape="oval">
+                    <size android:width="24dp" android:height="24dp" />
+                    <solid android:color="#FFFFFF" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+    <item>
+        <layer-list>
+            <item android:width="46dp" android:height="28dp">
+                <shape android:shape="rectangle">
+                    <size android:width="46dp" android:height="28dp" />
+                    <corners android:radius="14dp" />
+                    <solid android:color="#DCE7EF" />
+                </shape>
+            </item>
+            <item
+                android:width="24dp"
+                android:height="24dp"
+                android:gravity="left|center_vertical"
+                android:left="2dp">
+                <shape android:shape="oval">
+                    <size android:width="24dp" android:height="24dp" />
+                    <solid android:color="#FFFFFF" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+</selector>

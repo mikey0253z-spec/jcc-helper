@@ -1,9 +1,9 @@
 {
-  "versionCode": 4,
-  "versionName": "1.0.3",
+  "versionCode": 5,
+  "versionName": "1.0.4",
   "apkUrl": "https://jcc.syuii.com/downloads/chanyiju-android-latest.apk",
-  "sha256": "a3509dab48b525db50d9002d8f6ab5f0ebbe5692ef26ba426d0efbe14cfb758c",
-  "size": 2340552,
-  "notes": "冷启动每次进入前台都会立即检查更新，不再受 10 分钟节流限制；后续回到前台仍保持节流，设置内可随时手动检查更新。",
+  "sha256": "a8f04a311ac872654e3520d77a9a068a7f6b2960746da105075252761bea28e5",
+  "size": 2353864,
+  "notes": "App 专属现代 UI：薄荷青配色、渐变圆角按钮、圆角卡片、玻璃悬浮底栏；设置、更新与权限弹窗同步升级。网页端保持原风格。",
   "force": false
 }

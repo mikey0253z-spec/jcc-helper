@@ -2,7 +2,7 @@ package com.syuii.chanyiju;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
-import android.app.AlertDialog;
+import android.app.Dialog;
 import android.app.DownloadManager;
 import android.content.ActivityNotFoundException;
 import android.content.BroadcastReceiver;
@@ -17,6 +17,8 @@ import android.content.res.ColorStateList;
 import android.database.Cursor;
 import android.graphics.Color;
 import android.graphics.SurfaceTexture;
+import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.media.MediaPlayer;
 import android.net.Uri;
@@ -32,6 +34,8 @@ import android.view.Surface;
 import android.view.TextureView;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
@@ -40,10 +44,12 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
+import android.widget.CheckBox;
+import android.widget.CompoundButton;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
-import android.widget.Switch;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -68,7 +74,7 @@ import java.util.Locale;
 public class MainActivity extends Activity {
     private static final String HOME_URL = "https://jcc.syuii.com/";
     private static final String SITE_HOST = "jcc.syuii.com";
-    private static final String APP_UA_SUFFIX = " ChanyijuApp/1.0.3";
+    private static final String APP_UA_SUFFIX = " ChanyijuApp/1.0.4";
     private static final String UPDATE_MANIFEST_URL = "https://jcc.syuii.com/downloads/android-update.json";
     private static final String UPDATE_HOST = "jcc.syuii.com";
     private static final long UPDATE_CHECK_INTERVAL_MS = 10 * 60 * 1000L;
@@ -76,10 +82,20 @@ public class MainActivity extends Activity {
     private static final String PREF_LAST_UPDATE_CHECK = "last_update_check";
     private static final String PREF_SPLASH_ENABLED = "splash_enabled";
     private static final String PREF_BACK_TO_TOP_ENABLED = "back_to_top_enabled";
+    private static final int COLOR_INK = Color.rgb(14, 27, 42);
+    private static final int COLOR_INK_2 = Color.rgb(52, 70, 91);
+    private static final int COLOR_MUTED = Color.rgb(107, 124, 144);
+    private static final int COLOR_LINE = Color.rgb(228, 236, 243);
+    private static final int COLOR_ACCENT = Color.rgb(15, 166, 151);
+    private static final int COLOR_ACCENT_DARK = Color.rgb(8, 122, 114);
+    private static final int COLOR_ACCENT_SOFT = Color.rgb(226, 248, 244);
+    private static final int COLOR_SURFACE = Color.rgb(255, 255, 255);
+    private static final int COLOR_SURFACE_2 = Color.rgb(246, 250, 252);
 
     private WebView webView;
     private ProgressBar progressBar;
     private String appUiJs;
+    private String appThemeCss;
     private volatile boolean updateCheckInFlight = false;
     private volatile UpdateInfo currentUpdate;
     private volatile long activeDownloadId = -1L;
@@ -148,11 +164,11 @@ public class MainActivity extends Activity {
 
         FrameLayout root = new FrameLayout(this);
         root.setFitsSystemWindows(true);
-        root.setBackgroundColor(Color.rgb(246, 248, 251));
+        root.setBackgroundColor(Color.rgb(243, 247, 250));
 
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setBackgroundColor(Color.rgb(246, 248, 251));
+        content.setBackgroundColor(Color.rgb(243, 247, 250));
         root.addView(content, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
@@ -165,7 +181,7 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, barHeight));
 
         webView = new WebView(this);
-        webView.setBackgroundColor(Color.rgb(246, 248, 251));
+        webView.setBackgroundColor(Color.rgb(243, 247, 250));
         content.addView(webView, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
@@ -247,6 +263,15 @@ public class MainActivity extends Activity {
 
     private void injectAppUi(WebView view) {
         if (view == null) return;
+        String css = getAppThemeCss();
+        if (!css.isEmpty()) {
+            String cssJs = "(function(){var id='chanyiju-app-theme';"
+                    + "var s=document.getElementById(id);"
+                    + "if(!s){s=document.createElement('style');s.id=id;"
+                    + "(document.head||document.documentElement).appendChild(s);}"
+                    + "s.textContent=" + JSONObject.quote(css) + ";})();";
+            view.evaluateJavascript(cssJs, null);
+        }
         String js = getAppUiJs();
         if (js.isEmpty()) return;
         boolean backToTopEnabled = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
@@ -255,18 +280,26 @@ public class MainActivity extends Activity {
         view.evaluateJavascript(js, null);
     }
 
+    private String getAppThemeCss() {
+        if (appThemeCss == null) appThemeCss = readRawText(R.raw.app_theme);
+        return appThemeCss;
+    }
+
     private String getAppUiJs() {
-        if (appUiJs != null) return appUiJs;
-        try (InputStream in = getResources().openRawResource(R.raw.app_ui);
+        if (appUiJs == null) appUiJs = readRawText(R.raw.app_ui);
+        return appUiJs;
+    }
+
+    private String readRawText(int resId) {
+        try (InputStream in = getResources().openRawResource(resId);
              ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             byte[] buffer = new byte[4096];
             int count;
             while ((count = in.read(buffer)) > 0) out.write(buffer, 0, count);
-            appUiJs = new String(out.toByteArray(), StandardCharsets.UTF_8);
+            return new String(out.toByteArray(), StandardCharsets.UTF_8);
         } catch (Exception error) {
-            appUiJs = "";
+            return "";
         }
-        return appUiJs;
     }
 
     private void applyBackToTopSetting(boolean enabled) {
@@ -409,21 +442,16 @@ public class MainActivity extends Activity {
         if (!notes.isEmpty()) message.append("\n").append(notes).append("\n");
         message.append("\n是否现在下载并安装？");
 
-        AlertDialog.Builder builder = new AlertDialog.Builder(this)
-                .setTitle(R.string.update_available_title)
-                .setMessage(message.toString())
-                .setPositiveButton(R.string.update_now, (dialog, which) -> {
-                    updateDialogShowing = false;
-                    startUpdate(info);
-                })
-                .setOnDismissListener(dialog -> updateDialogShowing = false);
-        if (!info.force) {
-            builder.setNegativeButton(R.string.update_later, (dialog, which) -> updateDialogShowing = false);
-        }
-        AlertDialog dialog = builder.create();
-        dialog.setCancelable(!info.force);
-        dialog.setCanceledOnTouchOutside(!info.force);
-        dialog.show();
+        Dialog dialog = showModernMessageDialog(
+                getString(R.string.update_available_title),
+                message.toString(),
+                getString(R.string.update_now),
+                () -> startUpdate(info),
+                info.force ? null : getString(R.string.update_later),
+                null,
+                !info.force,
+                () -> updateDialogShowing = false);
+        if (dialog == null) updateDialogShowing = false;
     }
 
     private void startUpdate(UpdateInfo info) {
@@ -485,10 +513,11 @@ public class MainActivity extends Activity {
         File file = pendingInstallFile;
         if (file == null) return;
         if (!canRequestPackageInstalls()) {
-            new AlertDialog.Builder(this)
-                    .setTitle(R.string.update_permission_title)
-                    .setMessage(R.string.update_permission_message)
-                    .setPositiveButton(R.string.go_to_settings, (dialog, which) -> {
+            showModernMessageDialog(
+                    getString(R.string.update_permission_title),
+                    getString(R.string.update_permission_message),
+                    getString(R.string.go_to_settings),
+                    () -> {
                         try {
                             Intent intent = new Intent(
                                     Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
@@ -500,9 +529,11 @@ public class MainActivity extends Activity {
                                     R.string.update_permission_failed,
                                     Toast.LENGTH_SHORT).show();
                         }
-                    })
-                    .setNegativeButton(R.string.update_later, (dialog, which) -> pendingInstallFile = null)
-                    .show();
+                    },
+                    getString(R.string.update_later),
+                    () -> pendingInstallFile = null,
+                    true,
+                    null);
             return;
         }
         if (installApk(file)) pendingInstallFile = null;
@@ -550,67 +581,344 @@ public class MainActivity extends Activity {
         if (splashOverlay != null || settingsDialogShowing || isFinishing()) return;
         settingsDialogShowing = true;
         SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
-        LinearLayout panel = new LinearLayout(this);
-        panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setPadding(dp(20), dp(8), dp(20), dp(8));
+        final Dialog dialog = new Dialog(this);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
 
-        Switch splashSwitch = new Switch(this);
-        splashSwitch.setText(R.string.setting_splash);
-        splashSwitch.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        splashSwitch.setChecked(prefs.getBoolean(PREF_SPLASH_ENABLED, true));
-        splashSwitch.setOnCheckedChangeListener((buttonView, isChecked) ->
-                prefs.edit().putBoolean(PREF_SPLASH_ENABLED, isChecked).apply());
-        panel.addView(splashSwitch, new LinearLayout.LayoutParams(
+        FrameLayout outer = new FrameLayout(this);
+        outer.setPadding(dp(12), dp(8), dp(12), dp(14));
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(false);
+        scroll.setVerticalScrollBarEnabled(false);
+        outer.addView(scroll, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        TextView splashHint = new TextView(this);
-        splashHint.setText(R.string.setting_splash_hint);
-        splashHint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        splashHint.setTextColor(Color.rgb(107, 114, 128));
-        splashHint.setPadding(dp(4), 0, 0, dp(8));
-        panel.addView(splashHint, new LinearLayout.LayoutParams(
+        LinearLayout sheet = new LinearLayout(this);
+        sheet.setOrientation(LinearLayout.VERTICAL);
+        sheet.setBackground(roundedBackground(COLOR_SURFACE, 28, COLOR_LINE));
+        sheet.setPadding(dp(20), dp(10), dp(20), dp(18));
+        sheet.setElevation(dp(20));
+        scroll.addView(sheet, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        Switch topSwitch = new Switch(this);
-        topSwitch.setText(R.string.setting_back_to_top);
-        topSwitch.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        topSwitch.setChecked(prefs.getBoolean(PREF_BACK_TO_TOP_ENABLED, true));
-        topSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            prefs.edit().putBoolean(PREF_BACK_TO_TOP_ENABLED, isChecked).apply();
-            applyBackToTopSetting(isChecked);
-        });
-        panel.addView(topSwitch, new LinearLayout.LayoutParams(
+        View handle = new View(this);
+        handle.setBackground(roundedBackground(Color.rgb(216, 227, 236), 3, 0));
+        LinearLayout.LayoutParams handleParams = new LinearLayout.LayoutParams(dp(38), dp(4));
+        handleParams.gravity = Gravity.CENTER_HORIZONTAL;
+        handleParams.bottomMargin = dp(14);
+        sheet.addView(handle, handleParams);
+
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout titleColumn = new LinearLayout(this);
+        titleColumn.setOrientation(LinearLayout.VERTICAL);
+        titleColumn.addView(dialogText(getString(R.string.settings_title), 22f, COLOR_INK, true));
+        TextView subtitle = dialogText(getString(R.string.settings_subtitle), 12f, COLOR_MUTED, false);
+        LinearLayout.LayoutParams subtitleParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        subtitleParams.topMargin = dp(2);
+        titleColumn.addView(subtitle, subtitleParams);
+        header.addView(titleColumn, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView closeButton = dialogText("×", 22f, COLOR_MUTED, false);
+        closeButton.setGravity(Gravity.CENTER);
+        closeButton.setContentDescription(getString(R.string.close));
+        closeButton.setBackground(roundedBackground(Color.rgb(241, 245, 248), 18, 0));
+        closeButton.setOnClickListener(v -> dialog.dismiss());
+        header.addView(closeButton, new LinearLayout.LayoutParams(dp(36), dp(36)));
+        LinearLayout.LayoutParams headerParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        headerParams.bottomMargin = dp(6);
+        sheet.addView(header, headerParams);
+
+        TextView prefsLabel = dialogText(getString(R.string.settings_preferences), 12f, COLOR_MUTED, true);
+        prefsLabel.setLetterSpacing(0.06f);
+        LinearLayout.LayoutParams sectionLabelParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        sectionLabelParams.topMargin = dp(14);
+        sectionLabelParams.bottomMargin = dp(8);
+        sheet.addView(prefsLabel, sectionLabelParams);
+
+        LinearLayout prefCard = new LinearLayout(this);
+        prefCard.setOrientation(LinearLayout.VERTICAL);
+        prefCard.setBackground(roundedBackground(COLOR_SURFACE_2, 20, 0));
+        prefCard.setPadding(dp(14), dp(2), dp(14), dp(2));
+
+        CheckBox splashBox = createModernCheckBox(
+                prefs.getBoolean(PREF_SPLASH_ENABLED, true),
+                (buttonView, isChecked) -> prefs.edit().putBoolean(PREF_SPLASH_ENABLED, isChecked).apply());
+        prefCard.addView(createToggleRow(
+                        getString(R.string.setting_splash),
+                        getString(R.string.setting_splash_desc),
+                        splashBox),
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        addDialogDivider(prefCard);
+
+        CheckBox topBox = createModernCheckBox(
+                prefs.getBoolean(PREF_BACK_TO_TOP_ENABLED, true),
+                (buttonView, isChecked) -> {
+                    prefs.edit().putBoolean(PREF_BACK_TO_TOP_ENABLED, isChecked).apply();
+                    applyBackToTopSetting(isChecked);
+                });
+        prefCard.addView(createToggleRow(
+                        getString(R.string.setting_back_to_top),
+                        getString(R.string.setting_back_to_top_desc),
+                        topBox),
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        sheet.addView(prefCard, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        TextView versionView = new TextView(this);
-        versionView.setText(getString(R.string.setting_version, getInstalledVersionName()));
-        versionView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        versionView.setPadding(0, dp(14), 0, dp(4));
-        panel.addView(versionView, new LinearLayout.LayoutParams(
+        TextView versionLabel = dialogText(getString(R.string.settings_version_section), 12f, COLOR_MUTED, true);
+        versionLabel.setLetterSpacing(0.06f);
+        LinearLayout.LayoutParams versionLabelParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        versionLabelParams.topMargin = dp(16);
+        versionLabelParams.bottomMargin = dp(8);
+        sheet.addView(versionLabel, versionLabelParams);
+
+        LinearLayout versionCard = new LinearLayout(this);
+        versionCard.setOrientation(LinearLayout.VERTICAL);
+        versionCard.setBackground(roundedBackground(COLOR_SURFACE_2, 20, 0));
+        versionCard.setPadding(dp(16), dp(14), dp(16), dp(14));
+
+        LinearLayout versionRow = new LinearLayout(this);
+        versionRow.setOrientation(LinearLayout.HORIZONTAL);
+        versionRow.setGravity(Gravity.CENTER_VERTICAL);
+        versionRow.addView(dialogText(getString(R.string.setting_current_version), 14f, COLOR_INK_2, false),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView versionBadge = dialogText("v" + getInstalledVersionName(), 13f, COLOR_ACCENT_DARK, true);
+        versionBadge.setBackground(roundedBackground(COLOR_ACCENT_SOFT, 999, 0));
+        versionBadge.setPadding(dp(12), dp(5), dp(12), dp(5));
+        versionRow.addView(versionBadge);
+        versionCard.addView(versionRow, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        TextView statusView = new TextView(this);
-        statusView.setText(R.string.update_checking);
-        statusView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        statusView.setTextColor(Color.rgb(107, 114, 128));
-        panel.addView(statusView, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        TextView statusView = dialogText(getString(R.string.update_checking), 13f, COLOR_MUTED, false);
+        LinearLayout.LayoutParams statusParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        statusParams.topMargin = dp(10);
+        versionCard.addView(statusView, statusParams);
 
         Button checkButton = new Button(this);
         checkButton.setText(R.string.update_check_button);
         checkButton.setAllCaps(false);
+        checkButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        checkButton.setTextColor(COLOR_ACCENT_DARK);
+        checkButton.setTypeface(Typeface.DEFAULT_BOLD);
+        checkButton.setBackground(roundedBackground(COLOR_SURFACE, 14, Color.rgb(216, 230, 239)));
+        checkButton.setStateListAnimator(null);
         checkButton.setOnClickListener(v -> checkForUpdatesFromSettings(statusView, true));
-        panel.addView(checkButton, new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams checkParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(44));
+        checkParams.topMargin = dp(12);
+        versionCard.addView(checkButton, checkParams);
+        sheet.addView(versionCard, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle(R.string.settings_title)
-                .setView(panel)
-                .setPositiveButton(R.string.close, null)
-                .setOnDismissListener(d -> settingsDialogShowing = false)
-                .create();
+        Button doneButton = new Button(this);
+        doneButton.setText(R.string.done);
+        doneButton.setAllCaps(false);
+        doneButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        doneButton.setTextColor(Color.WHITE);
+        doneButton.setTypeface(Typeface.DEFAULT_BOLD);
+        GradientDrawable doneBackground = new GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[] { Color.rgb(18, 184, 166), Color.rgb(8, 124, 118) });
+        doneBackground.setCornerRadius(dp(18));
+        doneButton.setBackground(doneBackground);
+        doneButton.setStateListAnimator(null);
+        doneButton.setOnClickListener(v -> dialog.dismiss());
+        LinearLayout.LayoutParams doneParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(52));
+        doneParams.topMargin = dp(18);
+        sheet.addView(doneButton, doneParams);
+
+        dialog.setContentView(outer);
+        dialog.setCanceledOnTouchOutside(true);
+        dialog.setOnDismissListener(d -> settingsDialogShowing = false);
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            window.setGravity(Gravity.BOTTOM);
+            WindowManager.LayoutParams windowParams = window.getAttributes();
+            windowParams.width = ViewGroup.LayoutParams.MATCH_PARENT;
+            windowParams.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+            windowParams.dimAmount = 0.48f;
+            window.setAttributes(windowParams);
+            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        }
         dialog.show();
+        if (window != null) {
+            window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
         checkForUpdatesFromSettings(statusView, false);
+    }
+
+    private Dialog showModernMessageDialog(
+            String title,
+            String message,
+            String positiveText,
+            Runnable positiveAction,
+            String negativeText,
+            Runnable negativeAction,
+            boolean cancellable,
+            Runnable onDismiss) {
+        if (isFinishing()) return null;
+        final Dialog dialog = new Dialog(this);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+
+        FrameLayout outer = new FrameLayout(this);
+        outer.setPadding(dp(22), dp(22), dp(22), dp(22));
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(roundedBackground(COLOR_SURFACE, 28, COLOR_LINE));
+        card.setPadding(dp(22), dp(22), dp(22), dp(20));
+        card.setElevation(dp(20));
+        outer.addView(card, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        card.addView(dialogText(title, 20f, COLOR_INK, true),
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        TextView messageView = dialogText(message, 14f, COLOR_INK_2, false);
+        messageView.setLineSpacing(0, 1.25f);
+        LinearLayout.LayoutParams messageParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        messageParams.topMargin = dp(10);
+        card.addView(messageView, messageParams);
+
+        LinearLayout buttons = new LinearLayout(this);
+        buttons.setOrientation(LinearLayout.HORIZONTAL);
+        buttons.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams buttonsParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        buttonsParams.topMargin = dp(18);
+        card.addView(buttons, buttonsParams);
+
+        if (negativeText != null && !negativeText.isEmpty()) {
+            Button negativeButton = dialogButton(negativeText, false);
+            LinearLayout.LayoutParams negativeParams = new LinearLayout.LayoutParams(0, dp(46), 1f);
+            negativeParams.rightMargin = dp(10);
+            buttons.addView(negativeButton, negativeParams);
+            negativeButton.setOnClickListener(v -> {
+                dialog.dismiss();
+                if (negativeAction != null) negativeAction.run();
+            });
+        }
+
+        Button positiveButton = dialogButton(positiveText, true);
+        buttons.addView(positiveButton, new LinearLayout.LayoutParams(
+                0, dp(46), 1f));
+        positiveButton.setOnClickListener(v -> {
+            dialog.dismiss();
+            if (positiveAction != null) positiveAction.run();
+        });
+
+        dialog.setContentView(outer);
+        dialog.setCancelable(cancellable);
+        dialog.setCanceledOnTouchOutside(cancellable);
+        if (onDismiss != null) dialog.setOnDismissListener(d -> onDismiss.run());
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            window.setGravity(Gravity.CENTER);
+            WindowManager.LayoutParams params = window.getAttributes();
+            params.width = ViewGroup.LayoutParams.MATCH_PARENT;
+            params.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+            params.dimAmount = 0.48f;
+            window.setAttributes(params);
+            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        }
+        dialog.show();
+        if (window != null) {
+            window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
+        return dialog;
+    }
+
+    private Button dialogButton(String text, boolean primary) {
+        Button button = new Button(this);
+        button.setText(text);
+        button.setAllCaps(false);
+        button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        button.setTypeface(Typeface.DEFAULT_BOLD);
+        button.setGravity(Gravity.CENTER);
+        button.setPadding(0, 0, 0, 0);
+        button.setStateListAnimator(null);
+        if (primary) {
+            GradientDrawable background = new GradientDrawable(
+                    GradientDrawable.Orientation.LEFT_RIGHT,
+                    new int[] { Color.rgb(18, 184, 166), Color.rgb(8, 124, 118) });
+            background.setCornerRadius(dp(23));
+            button.setBackground(background);
+            button.setTextColor(Color.WHITE);
+        } else {
+            button.setBackground(roundedBackground(COLOR_SURFACE, 23, Color.rgb(216, 230, 239)));
+            button.setTextColor(COLOR_INK_2);
+        }
+        return button;
+    }
+
+    private TextView dialogText(String text, float sizeSp, int color, boolean bold) {
+        TextView view = new TextView(this);
+        view.setText(text);
+        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp);
+        view.setTextColor(color);
+        if (bold) view.setTypeface(Typeface.DEFAULT_BOLD);
+        return view;
+    }
+
+    private GradientDrawable roundedBackground(int color, int radiusDp, int strokeColor) {
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(color);
+        background.setCornerRadius(dp(radiusDp));
+        if (strokeColor != 0) background.setStroke(Math.max(1, dp(1)), strokeColor);
+        return background;
+    }
+
+    private CheckBox createModernCheckBox(boolean checked, CompoundButton.OnCheckedChangeListener listener) {
+        CheckBox box = new CheckBox(this);
+        box.setButtonDrawable(getDrawable(R.drawable.app_toggle));
+        box.setBackground(null);
+        box.setText("");
+        box.setPadding(0, 0, 0, 0);
+        box.setMinWidth(0);
+        box.setMinHeight(0);
+        box.setGravity(Gravity.CENTER);
+        box.setChecked(checked);
+        box.setOnCheckedChangeListener(listener);
+        box.setLayoutParams(new LinearLayout.LayoutParams(dp(46), dp(28)));
+        return box;
+    }
+
+    private LinearLayout createToggleRow(String title, String description, CheckBox toggle) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(dp(66));
+        row.setPadding(0, dp(12), 0, dp(12));
+
+        LinearLayout texts = new LinearLayout(this);
+        texts.setOrientation(LinearLayout.VERTICAL);
+        texts.addView(dialogText(title, 15f, COLOR_INK, true));
+        TextView descriptionView = dialogText(description, 12f, COLOR_MUTED, false);
+        LinearLayout.LayoutParams descriptionParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        descriptionParams.topMargin = dp(2);
+        texts.addView(descriptionView, descriptionParams);
+        row.addView(texts, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        row.addView(toggle);
+        row.setOnClickListener(v -> toggle.toggle());
+        return row;
+    }
+
+    private void addDialogDivider(LinearLayout parent) {
+        View divider = new View(this);
+        divider.setBackgroundColor(COLOR_LINE);
+        parent.addView(divider, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(1))));
     }
 
     private void checkForUpdatesFromSettings(TextView statusView, boolean showDialogWhenFound) {
@@ -785,7 +1093,7 @@ public class MainActivity extends Activity {
         }
         splashOverlay = null;
         splashTexture = null;
-        getWindow().setStatusBarColor(Color.rgb(246, 248, 251));
+        getWindow().setStatusBarColor(Color.rgb(243, 247, 250));
         if (!isFinishing() && webView != null) maybeCheckForUpdatesOnResume();
     }
 
