@@ -521,7 +521,7 @@ export function LineupExplorer({
               .filter((unit): unit is NonNullable<typeof unit> => Boolean(unit));
             const traits = keyTraits(lineup, season).slice(0, 3);
             return (
-              <article key={lineup.id} className="home-lineup-row" data-href={href}>
+              <article key={lineup.id} className="home-lineup-row" data-href={href} tabIndex={0}>
                 <div className="hl-tier">
                   <TierBadge tier={lineup.quality} />
                 </div>

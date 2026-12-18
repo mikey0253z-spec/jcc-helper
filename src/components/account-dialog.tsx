@@ -1,10 +1,28 @@
 'use client';
 
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import Link from 'next/link';
 import clsx from 'clsx';
-import { ArrowRight, Check, Cloud, KeyRound, Mail, RefreshCw, User, X } from 'lucide-react';
-import { formatDateTime } from '@/lib/display';
+import {
+  ArrowRight,
+  Check,
+  Cloud,
+  Eye,
+  EyeOff,
+  Flag,
+  Info,
+  KeyRound,
+  Mail,
+  QrCode,
+  RefreshCw,
+  Shield,
+  ShieldCheck,
+  Star,
+  User,
+  UserRound,
+  X,
+} from 'lucide-react';
+import { maskEmail } from '@/lib/profile';
 import type { AccountSection } from './auth-ui';
 import { useToast, useUserData } from './providers';
 import { useFocusTrap } from '@/lib/use-focus-trap';
@@ -18,10 +36,10 @@ function extractError(data: unknown, fallback: string): string {
   return fallback;
 }
 
-const SECTIONS: { key: AccountSection; label: string }[] = [
-  { key: 'profile', label: '个人资料' },
-  { key: 'security', label: '账号安全' },
-  { key: 'sync', label: '数据同步' },
+const SECTIONS: { key: AccountSection; label: string; icon: ReactNode }[] = [
+  { key: 'profile', label: '个人资料', icon: <UserRound size={16} aria-hidden="true" /> },
+  { key: 'security', label: '账号安全', icon: <Shield size={16} aria-hidden="true" /> },
+  { key: 'sync', label: '数据同步', icon: <Cloud size={16} aria-hidden="true" /> },
 ];
 
 export function AccountDialog({
@@ -196,18 +214,18 @@ export function AccountDialog({
     <div className="modal-backdrop me-account-backdrop" role="presentation" onMouseDown={onClose}>
       <section
         ref={modalRef}
-        className="modal-card me-account-dialog"
+        className={clsx('modal-card me-account-dialog', mode === 'account' && 'cy-account-dialog')}
         role="dialog"
         aria-modal="true"
         aria-label={mode === 'login' ? '登录 / 注册' : '账号设置'}
         onMouseDown={(event) => event.stopPropagation()}
       >
-        <button type="button" className="modal-x" onClick={onClose} aria-label="关闭账号弹窗" autoFocus>
-          <X size={18} />
-        </button>
-
         {mode === 'login' ? (
-          <div className="login-panel">
+          <>
+            <button type="button" className="modal-x" onClick={onClose} aria-label="关闭账号弹窗" autoFocus>
+              <X size={18} />
+            </button>
+            <div className="login-panel">
             <div className="account-card-head">
               <span className="account-big-icon"><User size={21} /></span>
               <div>
@@ -334,14 +352,47 @@ export function AccountDialog({
             <p className="login-foot">
               继续即表示你同意本站的 <Link href="/privacy">隐私说明</Link>。登录不会读取或绑定你的游戏账号。
             </p>
-          </div>
+            </div>
+          </>
         ) : user ? (
           <>
-            <header className="pc-account-dialog-head">
-              <h2>账号设置</h2>
-              <p>管理个人资料、账号安全与数据同步。</p>
+            <header className="cy-account-head">
+              <div className="cy-account-head-bg" aria-hidden="true">
+                <span className="cy-account-head-glow" />
+                <svg className="cy-account-head-lines" viewBox="0 0 720 140" preserveAspectRatio="xMidYMid slice">
+                  <g fill="none" stroke="currentColor" strokeWidth="1">
+                    <path d="M300 128 C 410 84, 520 68, 690 26" />
+                    <path d="M270 154 C 410 108, 560 94, 760 42" />
+                    <circle cx="606" cy="80" r="86" />
+                    <circle cx="606" cy="80" r="128" />
+                    <circle cx="606" cy="80" r="174" />
+                  </g>
+                </svg>
+              </div>
+              <div className="cy-account-head-main">
+                <span className="cy-account-avatar">
+                  <UserAvatar user={user} className="cy-account-avatar-face" />
+                  <span className="cy-account-online" aria-hidden="true" />
+                </span>
+                <div className="cy-account-head-copy">
+                  <b>{user.nickname?.trim() || '棋逢对手'}</b>
+                  <span>{maskEmail(user.email)}</span>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="cy-account-close"
+                onClick={onClose}
+                aria-label="关闭账号设置"
+                autoFocus
+              >
+                <X size={18} />
+              </button>
             </header>
-            <UserPanel initialSection={initialSection} />
+            <div className="cy-account-body">
+              <h2 className="cy-account-title">账号设置</h2>
+              <UserPanel initialSection={initialSection} onClose={onClose} />
+            </div>
           </>
         ) : null}
       </section>
@@ -349,18 +400,30 @@ export function AccountDialog({
   );
 }
 
-function UserPanel({ initialSection }: { initialSection: AccountSection }) {
+function formatSyncTime(ts: number) {
+  const date = new Date(ts);
+  if (Number.isNaN(date.getTime())) return '';
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function UserPanel({ initialSection, onClose }: { initialSection: AccountSection; onClose: () => void }) {
   const { toast } = useToast();
   const { user, hasPassword, syncing, syncError, lastSyncAt, refreshUser, syncNow } = useUserData();
   const [section, setSection] = useState<AccountSection>(initialSection);
   const [nickname, setNickname] = useState(user?.nickname || '');
+  const [nicknameError, setNicknameError] = useState('');
   const [savingNickname, setSavingNickname] = useState(false);
   const [newPassword, setNewPassword] = useState('');
   const [passwordOpen, setPasswordOpen] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [passwordError, setPasswordError] = useState('');
   const [savingPassword, setSavingPassword] = useState(false);
 
   useEffect(() => {
     setSection(initialSection);
+    setPasswordOpen(false);
+    setPasswordError('');
   }, [initialSection]);
 
   useEffect(() => {
@@ -369,12 +432,37 @@ function UserPanel({ initialSection }: { initialSection: AccountSection }) {
 
   if (!user) return null;
 
-  async function saveNickname() {
+  function switchSection(next: AccountSection) {
+    setSection(next);
+    setPasswordOpen(false);
+    setPasswordError('');
+    setShowPassword(false);
+  }
+
+  function openPasswordForm() {
+    setPasswordOpen(true);
+    setPasswordError('');
+    setNewPassword('');
+    setShowPassword(false);
+  }
+
+  function closePasswordForm() {
+    setPasswordOpen(false);
+    setPasswordError('');
+    setNewPassword('');
+    setShowPassword(false);
+  }
+
+  async function handleNicknameSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (savingNickname) return;
     const value = nickname.trim();
     if (value && !/^[\u4e00-\u9fa5A-Za-z0-9_]{2,12}$/.test(value)) {
+      setNicknameError('昵称需为 2–12 位中英文、数字或下划线');
       toast('昵称需为 2–12 位中英文、数字或下划线', 'error');
       return;
     }
+    setNicknameError('');
     setSavingNickname(true);
     try {
       const res = await fetch('/api/me', {
@@ -383,43 +471,53 @@ function UserPanel({ initialSection }: { initialSection: AccountSection }) {
         body: JSON.stringify({ nickname: value }),
         credentials: 'same-origin',
       });
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        toast(extractError(data, '昵称保存失败'), 'error');
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.ok) {
+        const message = extractError(data, '昵称保存失败');
+        setNicknameError(message);
+        toast(message, 'error');
         return;
       }
+      setNickname(value);
       await refreshUser();
       toast(value ? '昵称已保存' : '已恢复默认昵称', 'success');
     } catch {
+      setNicknameError('网络不太稳定，请稍后再试');
       toast('网络不太稳定，请稍后再试', 'error');
     } finally {
       setSavingNickname(false);
     }
   }
 
-  async function savePassword() {
-    if (newPassword.length < 8) {
-      toast('密码至少需要 8 位', 'error');
+  async function handlePasswordSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (savingPassword) return;
+    const value = newPassword;
+    if (value.length < 8 || value.length > 128) {
+      setPasswordError('密码长度需为 8–128 位');
       return;
     }
+    setPasswordError('');
     setSavingPassword(true);
     try {
       const res = await fetch('/api/auth/password', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ password: newPassword }),
+        body: JSON.stringify({ password: value }),
         credentials: 'same-origin',
       });
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        toast(extractError(data, '密码保存失败'), 'error');
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.ok) {
+        const message = extractError(data, '密码保存失败');
+        setPasswordError(message);
+        toast(message, 'error');
         return;
       }
-      setNewPassword('');
-      setPasswordOpen(false);
+      closePasswordForm();
       await refreshUser();
       toast('密码已保存，下次可以直接用邮箱 + 密码登录', 'success');
     } catch {
+      setPasswordError('网络不太稳定，请稍后再试');
       toast('网络不太稳定，请稍后再试', 'error');
     } finally {
       setSavingPassword(false);
@@ -427,131 +525,227 @@ function UserPanel({ initialSection }: { initialSection: AccountSection }) {
   }
 
   async function handleSync() {
+    if (syncing) return;
     const ok = await syncNow();
-    if (ok) {
-      toast('账号数据已同步', 'success');
-    } else {
-      toast('同步没有完成，请稍后重试', 'error');
-    }
+    toast(ok ? '账号数据已同步' : '同步没有完成，请稍后重试', ok ? 'success' : 'error');
   }
 
-  const statusText = syncing ? '正在同步…' : syncError ? '同步失败' : lastSyncAt ? '已同步' : '尚未同步';
+  const syncStatus = syncing ? '正在同步…' : syncError ? '同步失败' : lastSyncAt ? '已同步' : '尚未同步';
   const syncDetail = lastSyncAt
-    ? `最近同步：${formatDateTime(new Date(lastSyncAt).toISOString())}`
-    : '还没有完成过一次同步，点右侧按钮立即同步。';
+    ? `最近同步时间 ${formatSyncTime(lastSyncAt)}`
+    : syncError
+      ? '最近一次同步没有完成，可以稍后重试。'
+      : '还没有完成过一次同步，点击右侧按钮立即同步。';
 
   return (
-    <div className="pc-account-panel">
-      <div className="pc-account-tabs" role="tablist" aria-label="账号设置分类">
+    <div className="cy-account-panel">
+      <div className="cy-account-tabs" role="tablist" aria-label="账号设置分类">
         {SECTIONS.map((item) => (
           <button
             key={item.key}
             type="button"
             role="tab"
             aria-selected={section === item.key}
-            className={clsx(section === item.key && 'is-on')}
-            onClick={() => setSection(item.key)}
+            className={clsx('cy-account-tab', section === item.key && 'is-on')}
+            onClick={() => switchSection(item.key)}
           >
-            {item.label}
+            {item.icon}
+            <span>{item.label}</span>
           </button>
         ))}
       </div>
 
       {section === 'profile' ? (
-        <section className="pc-account-section" role="tabpanel" aria-label="个人资料">
-          <div className="pc-account-identity">
-            <UserAvatar user={user} className="pc-account-avatar" />
-            <div className="pc-account-identity-text">
-              <b>{user.nickname || '棋逢对手'}</b>
-              <span>{user.email}</span>
-            </div>
-          </div>
-          <div className="pc-account-field">
-            <label htmlFor="pc-account-nickname">昵称（选填）</label>
-            <div className="pc-account-input-row">
+        <form
+          className="cy-account-pane"
+          role="tabpanel"
+          aria-label="个人资料"
+          onSubmit={(event) => void handleNicknameSubmit(event)}
+          noValidate
+        >
+          <div className="cy-account-field">
+            <label htmlFor="pc-account-nickname">
+              昵称 <span>选填</span>
+            </label>
+            <div className="cy-account-input-shell">
               <input
                 id="pc-account-nickname"
                 type="text"
                 value={nickname}
-                onChange={(event) => setNickname(event.target.value)}
+                onChange={(event) => {
+                  setNickname(event.target.value);
+                  if (nicknameError) setNicknameError('');
+                }}
                 maxLength={12}
                 placeholder="2–12 位中英文、数字或下划线"
+                autoComplete="nickname"
+                aria-invalid={Boolean(nicknameError)}
+                aria-describedby="cy-account-nickname-help"
               />
-              <button type="button" className="btn btn-primary" onClick={() => void saveNickname()} disabled={savingNickname}>
-                {savingNickname ? '保存中…' : '保存昵称'}
-              </button>
+              <span className="cy-account-char">{nickname.length} / 12</span>
             </div>
-            <p className="pc-account-hint">未设置时个人中心显示默认昵称「棋逢对手」。保存后会立即更新页面。</p>
+            <p
+              id="cy-account-nickname-help"
+              className={clsx('cy-account-hint', nicknameError && 'is-error')}
+            >
+              {nicknameError || '可使用 2–12 位中英文、数字或下划线。留空可恢复默认昵称。'}
+            </p>
+            <p className="cy-account-info">
+              <Info size={15} aria-hidden="true" />
+              头像来自登录邮箱，修改昵称不会更改游戏内的名字。
+            </p>
           </div>
-        </section>
+          <div className="cy-account-foot">
+            <button type="button" className="cy-btn cy-btn-ghost" onClick={onClose}>
+              关闭
+            </button>
+            <button type="submit" className="cy-btn cy-btn-primary" disabled={savingNickname}>
+              {savingNickname ? '保存中…' : '保存昵称'}
+            </button>
+          </div>
+        </form>
       ) : null}
 
       {section === 'security' ? (
-        <section className="pc-account-section" role="tabpanel" aria-label="账号安全">
-          <div className="pc-account-security-row">
-            <span className="pc-account-lock"><KeyRound size={18} /></span>
-            <div className="pc-account-security-text">
-              <b>{hasPassword ? '登录密码' : '登录密码（未设置）'}</b>
-              <span>
-                {hasPassword
-                  ? '已设置登录密码，可随时修改；也可以继续使用邮箱验证码登录。'
-                  : '当前使用邮箱验证码登录；设置后可以直接用邮箱 + 密码登录。'}
-              </span>
-            </div>
-            <button
-              type="button"
-              className="btn btn-sm"
-              onClick={() => setPasswordOpen((value) => !value)}
-              aria-expanded={passwordOpen}
-            >
-              {passwordOpen ? '收起' : hasPassword ? '修改密码' : '设置密码'}
-            </button>
-          </div>
-          {passwordOpen ? (
-            <div className="pc-account-password-form">
-              <label htmlFor="pc-account-password">新密码</label>
-              <div className="pc-account-input-row">
+        passwordOpen ? (
+          <form
+            className="cy-account-pane"
+            role="tabpanel"
+            aria-label="账号安全"
+            onSubmit={(event) => void handlePasswordSubmit(event)}
+            noValidate
+          >
+            <div className="cy-account-field">
+              <h3 className="cy-account-pane-title">{hasPassword ? '修改登录密码' : '设置登录密码'}</h3>
+              <p className="cy-account-hint">请使用 8–128 位字符。</p>
+              <div className="cy-password-input">
                 <input
                   id="pc-account-password"
-                  type="password"
+                  type={showPassword ? 'text' : 'password'}
                   value={newPassword}
-                  onChange={(event) => setNewPassword(event.target.value)}
+                  onChange={(event) => {
+                    setNewPassword(event.target.value);
+                    if (passwordError) setPasswordError('');
+                  }}
                   maxLength={128}
-                  placeholder="至少 8 位"
+                  placeholder="输入新密码"
                   autoComplete="new-password"
+                  aria-invalid={Boolean(passwordError)}
+                  aria-describedby={passwordError ? 'cy-account-password-error' : undefined}
                   autoFocus
                 />
                 <button
                   type="button"
-                  className="btn btn-primary"
-                  onClick={() => void savePassword()}
-                  disabled={savingPassword || newPassword.length < 8}
+                  className="cy-password-eye"
+                  onClick={() => setShowPassword((value) => !value)}
+                  aria-label={showPassword ? '隐藏密码' : '显示密码'}
+                  aria-pressed={showPassword}
                 >
-                  {savingPassword ? '保存中…' : '保存密码'}
+                  {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
                 </button>
               </div>
-              <p className="pc-account-hint">密码需为 8–128 位；保存后下次可以直接用邮箱 + 密码登录。</p>
+              {passwordError ? (
+                <p id="cy-account-password-error" className="cy-account-error" role="alert">
+                  {passwordError}
+                </p>
+              ) : null}
+              <p className="cy-account-info">
+                <ShieldCheck size={15} aria-hidden="true" />
+                设置密码后仍可使用邮箱验证码登录。
+              </p>
             </div>
-          ) : null}
-        </section>
+            <div className="cy-account-foot">
+              <button type="button" className="cy-btn cy-btn-ghost" onClick={closePasswordForm}>
+                返回
+              </button>
+              <button type="submit" className="cy-btn cy-btn-primary" disabled={savingPassword}>
+                {savingPassword ? '保存中…' : '保存密码'}
+              </button>
+            </div>
+          </form>
+        ) : (
+          <div className="cy-account-pane" role="tabpanel" aria-label="账号安全">
+            <div className="cy-security-list">
+              <div className="cy-security-row">
+                <span className="cy-security-icon">
+                  <Mail size={19} aria-hidden="true" />
+                </span>
+                <div className="cy-security-copy">
+                  <b>邮箱验证码</b>
+                  <p>验证码会发送到你的登录邮箱。</p>
+                </div>
+                <span className="cy-security-state is-on">使用中</span>
+              </div>
+              <div className="cy-security-row">
+                <span className="cy-security-icon is-gold">
+                  <KeyRound size={19} aria-hidden="true" />
+                </span>
+                <div className="cy-security-copy">
+                  <b>登录密码</b>
+                  <p>
+                    {hasPassword
+                      ? '已设置密码，可随时修改；也可以继续使用邮箱验证码登录。'
+                      : '设置后，也可以用邮箱和密码登录。'}
+                  </p>
+                </div>
+                <span className={clsx('cy-security-state', hasPassword ? 'is-on' : 'is-off')}>
+                  {hasPassword ? '已设置' : '未设置'}
+                </span>
+              </div>
+            </div>
+            <div className="cy-account-foot">
+              <button type="button" className="cy-btn cy-btn-ghost" onClick={onClose}>
+                关闭
+              </button>
+              <button type="button" className="cy-btn cy-btn-primary" onClick={openPasswordForm}>
+                {hasPassword ? '修改密码' : '设置密码'}
+              </button>
+            </div>
+          </div>
+        )
       ) : null}
 
       {section === 'sync' ? (
-        <section className="pc-account-section" role="tabpanel" aria-label="数据同步">
-          <div className="pc-account-sync-row">
-            <span className="pc-account-lock"><Cloud size={18} /></span>
-            <div className="pc-account-security-text">
-              <b>{statusText}</b>
+        <div className="cy-account-pane" role="tabpanel" aria-label="数据同步">
+          <div className={clsx('cy-sync-box', syncError && 'is-error')}>
+            <span className="cy-sync-box-icon">
+              {syncing ? (
+                <RefreshCw size={22} className="cy-spin" aria-hidden="true" />
+              ) : syncError ? (
+                <Cloud size={22} aria-hidden="true" />
+              ) : (
+                <ShieldCheck size={22} aria-hidden="true" />
+              )}
+            </span>
+            <div className="cy-sync-box-copy">
+              <b>{syncStatus}</b>
               <span>{syncDetail}</span>
             </div>
-            <button type="button" className="btn btn-sm" onClick={() => void handleSync()} disabled={syncing}>
-              <RefreshCw size={14} className={syncing ? 'pc-spin' : ''} /> {syncing ? '正在同步…' : '立即同步'}
+          </div>
+          <div className="cy-sync-kinds" aria-label="同步内容">
+            <span>
+              <Star size={16} aria-hidden="true" /> 收藏阵容
+            </span>
+            <span>
+              <Flag size={16} aria-hidden="true" /> 本局预定
+            </span>
+            <span>
+              <QrCode size={16} aria-hidden="true" /> 收藏阵容码
+            </span>
+          </div>
+          <p className="cy-account-hint">
+            同一账号下的这些内容会跨设备合并。退出登录后，本机记录仍会保留。
+          </p>
+          <div className="cy-account-foot">
+            <button type="button" className="cy-btn cy-btn-ghost" onClick={onClose}>
+              关闭
+            </button>
+            <button type="button" className="cy-btn cy-btn-primary" onClick={() => void handleSync()} disabled={syncing}>
+              <RefreshCw size={15} className={syncing ? 'cy-spin' : ''} aria-hidden="true" />
+              {syncing ? '正在同步…' : '立即同步'}
             </button>
           </div>
-          <p className="pc-account-hint">
-            收藏阵容、本局预定与收藏的阵容码保存在账号里，登录设备之间会同步合并；本机数据不会因为退出登录而清除。
-          </p>
-        </section>
+        </div>
       ) : null}
     </div>
   );

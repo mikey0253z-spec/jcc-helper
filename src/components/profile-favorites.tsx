@@ -117,7 +117,7 @@ export function ProfileRecentFavorites({
         shownLineups.length ? (
           <div className="pc-fav-list" role="tabpanel" aria-label="最近收藏的阵容">
             {shownLineups.map((lineup) => (
-              <article key={lineup.id} className="pc-fav-row" data-href={lineup.href}>
+              <article key={lineup.id} className="pc-fav-row" data-href={lineup.href} tabIndex={0}>
                 <div className="hl-tier pc-row-tier">
                   <TierBadge tier={lineup.quality} />
                 </div>

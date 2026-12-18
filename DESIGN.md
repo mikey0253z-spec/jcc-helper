@@ -387,7 +387,7 @@ AppShell
 - 横幅桌面高 228px、移动 194px，始终为深色；默认背景使用当前赛季官方英雄「金克丝」原画（`splashUrl(season, hero)`，与首页/详情页同一资源规则，缺失时回退首位主 C 原画）；`<img>` 置右 + 左侧深青/深蓝渐变遮罩 + 低透明曲线装饰；图片加载失败保留渐变兜底。禁止使用设计稿截图作背景。
 - 头像 110px（移动 72px），沿用 `UserAvatar`（邮箱头像/首字母兜底）；外圈薄荷青细描边，右下绿色在线点。
 - 昵称默认「棋逢对手」（未设置昵称时），字号 31px 白色加粗；旁边铅笔图标打开账号设置的「个人资料」分区。
-- 邮箱在个人中心只显示脱敏值（`maskEmail`，例如 `14*****78@qq.com`）；账号设置中显示完整邮箱。
+- 邮箱在个人中心只显示脱敏值（`maskEmail`，例如 `14*****78@qq.com`）；v3 账号设置的深色身份头也只显示脱敏邮箱。
 - 同步状态来自真实上下文：`syncing` →「正在同步」；否则 `syncError` →「同步失败」；否则 `lastSyncAt` →「已同步」；否则「尚未同步」。同步中图标旋转、按钮禁用并防重复提交。
 - 四个数据入口等分排列（桌面图标+标签+数字+箭头，竖向细分隔线；移动四等分上下结构，≤340px 变 2×2）：收藏阵容（当前赛季有效收藏数）、本局预定（N / 4）、收藏阵容码（真实收藏数）、未读消息（`unreadCount`）。链接分别到 `/favorites?season=<slug>&tab=lineups|plans|codes` 与 `/inbox`。
 
@@ -399,16 +399,17 @@ AppShell
 - 推荐页：`RecommendWorkbench` 新增 `initialPlanMode`。仅当 `hydrated && !authLoading` 后读取当前赛季 `activePlanIds`，过滤有效 id 后设置 `plannedLineupIds` 与 `mode: 'plan'`；其他 `RecInput` 字段（英雄、装备、海克斯、阶段、锁定等）保持不变。不得在数据未就绪时误报「还没有预定」；处理只执行一次（ref）。
 
 ### 10.4 账号设置弹窗
-- `AccountDialog` 账号模式顶部标题「账号设置」，三个分区：个人资料（头像、完整邮箱、昵称保存）、账号安全（设置/修改密码按钮，密码输入框仅在点击后展开，保存后 `refreshUser()`）、数据同步（真实状态、最近同步时间、立即同步按钮）。
+- 视觉已按 2026-12-18 v3 设计稿统一为「深色身份头 + 三标签页 + 移动端底部抽屉」，详见第 12 节；以下保留数据与交互基线。
+- `AccountDialog` 账号模式顶部身份栏展示头像、昵称、脱敏邮箱与「账号设置」标题，三个分区：个人资料（昵称输入、0/12 字数与 2–12 位校验、留空恢复默认昵称）、账号安全（邮箱验证码「使用中」、登录密码「已设置/未设置」；设置/修改密码表单仅在点击后展开，保存后 `refreshUser()`）、数据同步（真实状态、最近同步时间、立即同步按钮）。
 - `AuthUiProvider` 的 `openAccount(section?)` 支持 `'profile' | 'security' | 'sync'`；个人中心「账号设置」/铅笔 → `profile`，底部「账号安全」→ `security`。登录弹窗的邮箱验证码、密码登录、ESC、焦点锁定与错误提示均保留。
 - `useUserData` 新增：`hasPassword`（来自 `/api/me`）、`syncError`（最近一次同步失败标记）、`syncNow()`（防重复的手动同步）；未改数据库结构。
-- 收藏页 `/favorites` 支持 `tab=lineups|plans|codes`（服务端 `initialTab` + 客户端 `replaceState` + `popstate` 读取），刷新、前进/后退都保持正确标签。
+- 收藏页 `/favorites` 支持 `tab=lineups|plans|codes`（服务端 `initialTab` + 客户端 `replaceState` + `popstate` 读取），刷新、前进/后退都保持正确标签；v3 布局与新增筛选、内嵌评价见第 12 节。
 
 ### 10.5 检查清单
-1. 勿改其他页面布局/样式；个人中心样式改 `profile-center.css`，热门阵容码样式改 `codes-redesign.css`；`layout.tsx` 导入顺序保持 `profile-center.css` → `codes-redesign.css` 最后。
-2. 个人中心里所有 `<ChevronRight>` 受旧全局 `.lucide-chevron-right{display:none!important}` 影响；`.profile-center .lucide-chevron-right { display:inline-block!important }` 需要保留，并在 ≤820px 用 `.profile-center .pc-stat-arrow{display:none!important}` 隐藏数据入口箭头。
+1. 勿改其他页面布局/样式；个人中心样式改 `profile-center.css`，热门阵容码样式改 `codes-redesign.css`，收藏/反馈/消息/隐私与账号设置的 v3 样式改 `center-v3.css`；`layout.tsx` 导入顺序保持 `profile-center.css` → `codes-redesign.css` → `center-v3.css` 最后。v3 新选择器和 `.cy-page .lucide-chevron-right` 的显示修正不得扩散到其他页面。
+2. 个人中心里所有 `<ChevronRight>` 受旧全局 `.lucide-chevron-right{display:none!important}` 影响；`.profile-center .lucide-chevron-right { display:inline-block!important }` 需要保留，并在 ≤820px 用 `.profile-center .pc-stat-arrow{display:none!important}` 隐藏数据入口箭头。`.cy-page .lucide-chevron-right` 同样在 `center-v3.css` 中单独恢复。
 3. 手机端 360/375/390/430、768、1024、1440、1920 无横向溢出；英雄头像行/码行可容器内横向滚动，不撑破页面。
-4. 新增个人中心相关验证脚本：`research/verify-profile-center.mjs`（接口拦截夹具，写 `research/profile-center-verify/report.json` 与截图）。测试不得写入 `data/yice.db`。
+4. 收藏/反馈/消息/隐私与账号设置的 v3 验收脚本为 `research/verify-center-v3.mjs`（接口拦截夹具，写 `research/center-v3-verify/report.json` 与截图），覆盖 360–1920 宽度、深浅主题、空状态、错误态、表单校验、投票回滚。旧 `research/verify-profile-center.mjs` 对应 v3 之前的个人中心基线，其收藏/账号选择器已不适用于当前结构；回归个人中心时优先以新脚本为准。测试不得写入 `data/yice.db`。
 
 ---
 
@@ -445,7 +446,7 @@ AppShell
 - 阵容码复制：左侧 `<code>` 显示六位真实码（等宽、20–21px、可手动选择），右侧按钮复制完整 `formatCodeText(name, shareCode)`（`【阵容码】#名称#实际阵容码`）；成功 1.8 秒内切换 CheckCheck +「已复制」+ 浅青成功底色并 Toast；失败保留原状态并提示手动复制；继续使用 `copyText`（Clipboard API + textarea 兜底）。
 - 收藏：独立星标按钮，调用 `rememberCodeSnapshots` + `toggleCodeFav`；与普通阵容收藏分开存储；收藏/复制/投票都不触发详情跳转。
 - 玩家评价：固定 `VOTE_OPTIONS` 五档（夯爆了/顶级/人上人/NPC/拉完了），使用 Flame/Crown/ThumbsUp/Meh/ThumbsDown；默认低饱和按钮 + 对应色调图标；总票数为 0 时五键可点 +「暂无投票」，不渲染进度条/百分比；总票数 > 0 时显示 `verdictFor` 结果、真实人数、各档真实百分比（四舍五入）与细分段比例条，`<details>` 统计入口的 title 与点击弹层列出各档真实票数。选中档位以对应色调高亮并带小勾。复用 `useOfficialCodeVotes` 的乐观更新、逐卡 pending、修改/取消（再次点击提交 `value:null`）、失败回滚与 Toast。
-- 排序/搜索/收藏状态不会污染旧 `OfficialCodeCardView`（收藏页仍使用旧组件与旧样式；新页面只使用 `codes-explorer.tsx` 与 `.cc-*`）。
+- 排序/搜索/收藏状态不会污染旧 `OfficialCodeCardView`。收藏页 `/favorites` 已于同一日 v3 重构为收藏管理行（阵容/预定/阵容码三标签、内嵌可展开「评价」），不再渲染旧 `OfficialCodeCardView`；热门阵容码页仍只使用 `codes-explorer.tsx` 与 `.cc-*`。
 
 ### 11.5 数据扩展
 - `OfficialCodeCard` 新增 `heroes: OfficialCodeHero[]`（key、heroId、name、pic、cost、isCarry）与 `items: OfficialCodeItem[]`（id、name、pic）。由服务端 `buildOfficialCodes(season)` 通过 `buildLineupComposition` 一次生成，避免每张卡请求数据；`carryName/carryPic` 等既有字段保持兼容。
@@ -459,8 +460,74 @@ AppShell
 
 ### 11.7 检查清单
 1. 旧全局 `.lucide-chevron-right{display:none!important}` 会影响本页箭头；保留 `.codes-redesign .lucide-chevron-right{display:inline-block!important}`。
-2. 不要给收藏页换成新卡片；`OfficialCodeCardView` 继续服务于 `/favorites`，新页面只改 `codes-explorer.tsx`。
+2. 收藏页已在 v3 重构中改为 `.cy-page` 收藏管理行，不再使用 `OfficialCodeCardView`；`/favorites` 的实时阵容码行仍通过 `useOfficialCodeVotes` 保留内嵌五档评价、修改、取消与失败回滚（折叠在「评价」按钮中，面板显示档位、票数与占比），完整评价面板与统计仍在 `/codes`。修改 `/codes` 时保持两页投票的独立入口和旧 API 兼容。
 3. 新增/修改搜索、排序、卡片组件后，运行 `npm run typecheck`、`npm test`、`npm run build`，并用 `research/verify-codes-redesign.mjs` 验证（投票、收藏、账号同步使用接口拦截夹具，不写数据库）。截图在 `research/codes-redesign-verify/`。
 4. 当前官方数据所有阵容码恰好都有 3 件主 C 装备；缺失/不足路径由 `CodeItems` 与 `carryItemIds` 处理，新增测试 `主 C 装备不足三件时按实际数量返回` 覆盖纯函数口径。
 5. 不改数据库结构和投票算法；若未来扩展跨赛季快照英雄信息，需另行评审同步/快照结构。
+
+---
+
+## 12. 个人中心相关页 v3 重构（2026-12-18）
+
+视觉依据用户提供的 `E:\GPT\xuanchuansp\chanyiju-center-v3` 设计稿组（桌面/移动、浅色/深色）。范围：`/favorites`（阵容/预定/阵容码，含空态与有数据态）、账号设置弹窗（资料/安全/同步/密码）、`/feedback`、`/inbox`、`/privacy`。复用 AppShell、路由、主题变量、`GameImage`、`TierBadge`、`UserAvatar`、`useFocusTrap`、`useToast`、`useUserData`、`useOfficialCodeVotes` 等；不新增依赖，不改数据库结构、不新增 API 字段。
+
+### 12.1 共享结构与样式
+- `src/components/center-hero.tsx`：共享英雄横幅（132px / 移动 94px，始终深色）；收藏页使用当前赛季 `pickSeasonBannerHero` 原画，反馈/消息/隐私使用图标徽章 + 轨道装饰；`CenterHero` 只负责展示，不接管导航。
+- `src/app/styles/center-v3.css` 最后由 `layout.tsx` 引入，页面主体样式限定在 `.cy-page` / `.cy-*` / `.cy-account-dialog` 作用域；仅收藏页顶栏激活下划线一条规则作用于 `.site-topnav .topnav-fav.is-active::after`。DOM 仍沿用 AppShell 顶栏、底栏与页脚。桌面主体：收藏页 1408px，反馈/消息/隐私 1200px；移动端 ≤820px。
+- 颜色全部使用全站变量（`--paper`、`--panel`、`--ink`、`--muted`、`--line`、`--accent*` 等），深色主题由 `html[data-theme="dark"]` 切换；主按钮、卡片、输入框在深色下均重新验证对比度。
+- 恢复 `.cy-page .lucide-chevron-right` 的显示（旧全局隐藏规则），并在移动端沿用安全留白；个人中心相关页的移动底栏「我的」与 `/favorites` 顶栏「我的收藏」显示激活态；`/inbox` 顶栏标题为「消息中心」。
+
+### 12.2 `/favorites`
+- 标签：收藏阵容 / 本局预定（最多 4 套）/ 收藏阵容码，保留服务端 `initialTab`、`replaceState` 与 `popstate`；URL 标签在刷新后恢复。
+- 顶部横幅展示真实同步状态（同步中/失败/已同步时间）与当前赛季；未登录显示「本机保存」与登录入口；登录后立即同步按钮仍走现有 `syncNow()`。
+- 阵容：按收藏时间排序，行内复用主 C 头像、`TierBadge`、羁绊摘要、完整英雄组成与主 C 装备；「预定」/「已预定」与星标即时联动；从空态精选卡片可直接收藏/预定。保留原 `LineupExplorer` 的搜索、评级、标签、羁绊、仅官方阵容码与排序维度，以「筛选」折叠面板呈现；无匹配结果单独给出清空筛选入口。
+- 预定：4 槽布局（已用卡+占位卡），取消预定不影响收藏；「开始智能推荐」链接 `/recommend?season=<slug>&mode=plan`；上限仍为 4 套并给出 Toast。
+- 阵容码：匹配当前赛季官方阵容码时显示实时行，跨赛季优先读取 `yice:code-cache:v1` 快照；无快照显示缺失说明与取消收藏；复制完整 `formatCodeText` 并保留已复制状态；实时行保留可展开「评价」（`useOfficialCodeVotes` 五档投票/改票/取消/失败回滚，票数与档位在面板内展示），完整统计仍在 `/codes`；快照与缺失行不提供投票。
+- 加载：登录状态读取且无本地数据时显示骨架屏；空状态包括阵容/预定/阵容码三套指定文案、线性图标、真实精选内容（每季节选由当前赛季数据生成，不写死设计稿示例）。
+- 移动端：标签/筛选按钮缩为图标；行内英雄头像 31–32px 并保持容器内横向滚动；阵容码行在窄屏下把评价入口收进「查看阵容」下方；360px 无溢出。
+
+### 12.3 账号设置
+- 结构：深色身份头（头像、昵称、脱敏邮箱、关闭按钮、轨道装饰）+ 标题「账号设置」+ 三标签 + 内容 + 固定操作底栏；移动端贴底抽屉，最大高度受限且内部滚动。
+- 个人资料：`PATCH /api/me { nickname }`，本地 2–12 位校验，`0/12` 计数，留空提交空字符串恢复默认昵称；成功后 `refreshUser()` 刷新头部；失败保留原值并内联提示。
+- 账号安全：显示邮箱验证码「使用中」与登录密码「已设置/未设置」；设置/修改密码复用 `POST /api/auth/password { password }`，8–128 位、显示/隐藏切换、成功后 `refreshUser()` 并切回安全页；失败表单不关闭。原有登录弹窗（邮箱验证码/密码登录）结构不变。
+- 数据同步：显示真实 `syncing/syncError/lastSyncAt`，最近时间格式为 `MM-DD HH:mm`，三类同步内容与说明保留；「立即同步」调用现有 `syncNow()` 并处理失败状态。
+- 入口：个人中心「账号设置」/铅笔进入 `profile`，底部「账号安全」进入 `security`；ESC、关闭按钮、焦点锁定与移动端底部抽屉均可用。
+
+### 12.4 `/feedback`
+- `feedback-center.tsx`：共享横幅 + 左表单卡 + 右「怎么描述更清楚？」三条提示与「在哪里看回复？」；已登录给 `/inbox` 入口，未登录提示不关联账号并可打开登录弹窗。
+- 表单只提交现有字段 `{ text, contact, route: window.location.pathname }`，不增加分类或任何后端字段；`text` 2–2000 字、`contact` ≤120 字，前端本地校验 + 计数器 + 内联错误；提交中禁用按钮与输入并显示「发送中…」，仅当接口返回成功后才展示成功状态；失败保留内容并提示，双击不会重发。
+
+### 12.5 `/inbox`
+- 使用 `GET /api/inbox` 与 `POST /api/inbox/read { ids } | { all: true }`；保留未读圆点/底色、展开正文、全部已读、刷新、站内链接与常用入口。
+- 状态：登录状态读取时骨架；首次加载失败错误卡+重试；刷新失败保留旧消息并显示可重试错误条；空消息与无未读分别有空状态；未登录有登录引导。
+- 行为：在「未读」筛选下打开未读消息会切回全部并标为已读；标记失败保留未读并提示；全部已读后按钮禁用。
+- 移动端：顶栏标题「消息中心」，横幅「站内消息」，刷新文字在窄屏只留图标；适配 360–1920。
+
+### 12.6 `/privacy`
+- 五章节：收集哪些信息、不收集的内容、数据如何使用、管理我的数据、第三方服务；桌面左侧目录吸顶 + 联系卡，移动端章节折叠（一次只展开一个）+ 底部「提交反馈」。
+- 文案只陈述已核对实现：邮箱与密码哈希、反馈字段、localStorage/sessionStorage 键、匿名投票 Cookie `yice_vid` 365 天、验证码 10 分钟/会话 30 天、过期记录当前无自动清理、无自助注销、Nginx 访问日志与 SQLite 备份由部署运维策略决定、SMTP（当前生产阿里企业邮箱）、QQ/Gravatar 头像、腾讯官方资料库、不接入第三方广告追踪；不写固定保留天数或未实现的自助删除能力。
+
+### 12.7 文件清单
+新增：`src/components/center-hero.tsx`、`src/components/feedback-center.tsx`、`src/components/privacy-center.tsx`、`src/app/styles/center-v3.css`。
+修改：`src/components/favorites-view.tsx`、`src/components/account-dialog.tsx`、`src/components/feedback-form.tsx`、`src/components/inbox-panel.tsx`、`src/components/app-shell.tsx`、`src/app/favorites/page.tsx`、`src/app/feedback/page.tsx`、`src/app/inbox/page.tsx`、`src/app/privacy/page.tsx`、`src/app/layout.tsx`。
+未改 API、数据库结构、同步机制与依赖；反馈字段、`/api/me`、`/api/auth/password`、`/api/sync`、`/api/inbox/read` 的请求/响应保持原样。
+
+### 12.8 验证（2026-12-18）
+- `npm run typecheck` 通过；`npm test` 20/20 通过；`npm run build` 通过（Next.js 16.5.2，Turbopack，178 页）。
+- 浏览器验收 `research/verify-center-v3.mjs`（Edge 无头，脚本用接口拦截夹具，不写 `data/yice.db`）：**320/320 检查通过，pageErrors=0**。覆盖收藏三标签与空态/有数据/筛选/跨赛季快照/缺失快照/4 套上限/投票与回滚；账号设置昵称、密码、同步、错误态与移动抽屉；反馈校验/提交/失败保留/重置；消息未读、展开、全部已读、刷新失败、首次加载失败、空态与游客；隐私内容事实、目录跳转、移动折叠；360/390/768/1024/1280/1440/1920 六页响应式与深浅主题、既有路由回归。
+- 截图在 `research/center-v3-verify/`（含 `w-360/768/1024-*.png`、`account-*.png`、`favorites-*.png`、`dark-mobile-*.png`、`report.json`）与 `research/center-v3-shots/`。
+- 与设计稿对照：桌面/移动的深色横幅、三标签、空态、四槽预定、账号弹窗三态、反馈双栏、消息列表与隐私章节结构一致；测试数据用真实账号/本地夹具。
+- 本次未提交、未推送、未部署；本地临时验证服务随验证关闭。
+
+### 12.9 已知取舍
+- 收藏页的三标签和行结构按设计稿重排；原阵容筛选保留但折叠，原阵容码大卡片改为紧凑行，内嵌评价也折叠到「评价」，面板内显示档位、票数与占比；完整评价面板与统计入口仍在 `/codes`。
+- 隐私说明的保存期限仅写到代码可确认的范围（无自动清理/无自助注销），未编造固定清理天数；反馈目前只有站内回复入口，没有自动回复生成。
+
+---
+
+## 13. iPadOS Safari 整行卡片点击约定（2026-12-18）
+
+- **根因**：iPadOS Safari/WebKit 对未被视为可点击或可聚焦的节点（普通 `div`/`article`/`span`）轻触时只派发 `pointerdown → touchstart → pointerup → touchend`，不合成 `click`。全站整行卡片采用 `[data-href]` 加 `AppShell` 的 document 级 click 委托；点击空白、头像、评级徽章等区域时委托回调收不到事件，表现为“点击无反应”。桌面 Chromium 会补发 click，因此既有 Chromium 验收未能发现。
+- **约定**：所有依赖整行委托跳转的 `[data-href]` 容器必须带 `tabIndex={0}`，使 WebKit 将其视为可聚焦节点并合成 click；当前已覆盖 `home-lineup-table.tsx`、`lineup-explorer.tsx`、`lineup-card.tsx`、`profile-favorites.tsx`、`favorites-view.tsx` 的阵容行/预定卡/实时阵容码行。键盘 Enter、焦点环、内部按钮/链接与 `[data-tip]` 轻触显示提示的优先级保持不变。
+- **验证**：新增 WebKit iPad 触控回归 `research/verify-ipad-touch.mjs`（1024×768、`hasTouch`、`isMobile`、iPad Safari UA），报告 `research/center-v3-verify/ipad-webkit-report.json`；覆盖首页、阵容库、收藏页与个人中心的整行点击、行内按钮防误跳、评价面板和 Tooltip。后续相关改动不能只用 Chromium/Edge 验收。
 

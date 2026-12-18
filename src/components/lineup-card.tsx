@@ -32,6 +32,7 @@ export function LineupCard({
     <article
       className={`lineup-card ${className}`}
       data-href={`/lineups/${season.slug}/${lineup.id}`}
+      tabIndex={0}
     >
       {splash ? (
         <div className="lineup-card-splash" style={{ backgroundImage: `url(${splash})` }} aria-hidden="true" />

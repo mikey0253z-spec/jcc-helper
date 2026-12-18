@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { FavoritesView } from '@/components/favorites-view';
 import { getSeason } from '@/lib/data';
 import { buildOfficialCodes } from '@/lib/official-code-server';
+import { pickSeasonBannerHero } from '@/lib/profile';
 
 export const metadata: Metadata = {
   title: '我的收藏',
@@ -16,7 +17,8 @@ export default async function FavoritesPage({
   const params = await searchParams;
   const season = await getSeason(params.season);
   const initialCodes = buildOfficialCodes(season);
+  const heroSplash = pickSeasonBannerHero(season).splash;
   const initialTab =
     params.tab === 'plans' || params.tab === 'codes' || params.tab === 'lineups' ? params.tab : 'lineups';
-  return <FavoritesView season={season} initialCodes={initialCodes} initialTab={initialTab} />;
+  return <FavoritesView season={season} initialCodes={initialCodes} initialTab={initialTab} heroSplash={heroSplash} />;
 }

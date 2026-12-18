@@ -95,7 +95,7 @@ export function HomeLineupTable({
 
         {shown.length ? (
           shown.map((row) => (
-            <article key={row.id} className="home-lineup-row" data-href={row.href}>
+            <article key={row.id} className="home-lineup-row" data-href={row.href} tabIndex={0}>
               <div className="hl-tier">
                 <TierBadge tier={row.quality} />
               </div>

@@ -74,8 +74,13 @@ const MOBILE_QUICK_GROUPS: { title: string; items: NavItem[] }[] = [
   },
 ];
 
+const PERSONAL_AREA_PATHS = ['/favorites', '/inbox', '/feedback', '/privacy'];
+
 function isNavActive(pathname: string, href: string): boolean {
   if (href === '/') return pathname === '/';
+  if (href === '/me') {
+    return pathname === '/me' || pathname.startsWith('/me/') || PERSONAL_AREA_PATHS.includes(pathname);
+  }
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
@@ -89,7 +94,7 @@ function mobilePageTitle(pathname: string): string {
   if (pathname === '/notices') return '官方公告';
   if (pathname === '/favorites') return '我的收藏';
   if (pathname === '/me') return '我的';
-  if (pathname === '/inbox') return '消息';
+  if (pathname === '/inbox') return '消息中心';
   if (pathname === '/feedback') return '意见反馈';
   if (pathname === '/privacy') return '隐私说明';
   if (pathname.startsWith('/codex/')) {
@@ -224,6 +229,8 @@ export function AppShell({
   }, [menuOpen]);
 
   useEffect(() => {
+    // iPadOS Safari 只对鼠标可聚焦或原生可点击的节点补发 click；
+    // 依赖整行委托跳转的 [data-href] 容器必须带 tabIndex={0}，否则触摸空白区、头像、徽章不会产生 click。
     const onCardClick = (event: MouseEvent) => {
       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const target = event.target as Element | null;
