@@ -6,7 +6,7 @@ import { pickSeasonBannerHero } from '@/lib/profile';
 
 export const metadata: Metadata = {
   title: '热门阵容码',
-  description: '腾讯官方攻略提供的金铲铲阵容码，一键复制到游戏内导入，并查看玩家五档评价。',
+  description: '腾讯官方攻略提供的金铲铲掌盟阵容码，一键复制到掌上英雄联盟 App 查看并应用，并查看玩家五档评价。',
 };
 
 export const dynamic = 'force-dynamic';

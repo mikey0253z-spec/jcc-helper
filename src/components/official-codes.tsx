@@ -160,7 +160,7 @@ export function OfficialCodeCardView({
             type="button"
             className="code-string code-string-copy"
             onClick={() => onCopy(code)}
-            title="点击复制完整阵容码"
+            title="点击复制掌盟阵容码"
           >
             {code.shareCode}
           </button>

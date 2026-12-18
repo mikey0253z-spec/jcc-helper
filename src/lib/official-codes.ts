@@ -46,9 +46,13 @@ export const VOTE_OPTIONS = [
   { value: 5, label: '拉完了', tone: 'v5' },
 ];
 
-export function formatCodeText(name: string, shareCode: string): string {
-  return `【阵容码】#${name}#${shareCode}`;
+/** 官方 6 位码是掌上英雄联盟口令码，复制格式为【金铲铲】+短码，不带阵容名。 */
+export function formatCodeText(shareCode: string): string {
+  return `【金铲铲】${shareCode}`;
 }
+
+export const CODE_COPY_SUCCESS = '已复制掌盟阵容码，打开掌上英雄联盟 App 查看并应用阵容';
+export const CODE_COPY_FAILURE = '复制没有成功，请手动选择阵容码复制';
 
 export function verdictFor(counts: number[]) {
   const total = counts.reduce((sum, value) => sum + value, 0);

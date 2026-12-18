@@ -605,7 +605,7 @@ export function ShareImageButton({ payload }: { payload: ShareImagePayload }) {
         ctx.stroke();
         ctx.fillStyle = '#e4bd63';
         ctx.font = `700 21px ${FONT}`;
-        ctx.fillText('官方阵容码', 88, footerTop + 38);
+        ctx.fillText('掌盟阵容码', 88, footerTop + 38);
         ctx.fillStyle = '#f5f0e4';
         ctx.font = `600 23px ${MONO}`;
         const code = payload.lineup.shareCode;

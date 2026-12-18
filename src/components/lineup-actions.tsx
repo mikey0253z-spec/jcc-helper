@@ -5,31 +5,12 @@ import { Check, Copy, Flag, Star } from 'lucide-react';
 import clsx from 'clsx';
 import { useToast, useUserData } from './providers';
 import { ShareImageButton, type ShareImagePayload } from './share-image-button';
-
-async function copyToClipboard(text: string): Promise<boolean> {
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch {
-    /* 回退到 execCommand */
-  }
-  try {
-    const area = document.createElement('textarea');
-    area.value = text;
-    area.setAttribute('readonly', '');
-    area.style.position = 'fixed';
-    area.style.opacity = '0';
-    document.body.appendChild(area);
-    area.select();
-    const ok = document.execCommand('copy');
-    document.body.removeChild(area);
-    return ok;
-  } catch {
-    return false;
-  }
-}
+import {
+  CODE_COPY_FAILURE,
+  CODE_COPY_SUCCESS,
+  copyText,
+  formatCodeText,
+} from '@/lib/official-codes';
 
 export function LineupActions({
   seasonSlug,
@@ -52,22 +33,28 @@ export function LineupActions({
 
   async function copyCode() {
     if (!shareCode) return;
-    const ok = await copyToClipboard(shareCode);
+    const ok = await copyText(formatCodeText(shareCode));
     if (ok) {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
-      toast('已复制官方阵容码，到游戏内「阵容 → 导入」使用', 'success');
+      toast(CODE_COPY_SUCCESS, 'success');
     } else {
-      toast('复制没有成功，请手动选择阵容码复制', 'error');
+      toast(CODE_COPY_FAILURE, 'error');
     }
   }
 
   return (
     <div className="lineup-actions">
       {shareCode ? (
-        <button type="button" className="btn btn-primary" onClick={copyCode} title="复制后到游戏里「阵容 → 导入」">
+        <button
+          type="button"
+          className="btn btn-primary"
+          onClick={copyCode}
+          title="复制后在掌上英雄联盟 App 查看并应用阵容"
+          aria-label={copied ? '已复制掌盟阵容码' : `复制 ${lineupName} 的掌盟阵容码`}
+        >
           {copied ? <Check size={16} /> : <Copy size={16} />}
-          <span>{copied ? '已复制' : '复制官方阵容码'}</span>
+          <span>{copied ? '已复制' : '复制掌盟阵容码'}</span>
           <code className="lineup-copy-code">{shareCode}</code>
         </button>
       ) : null}

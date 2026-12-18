@@ -27,6 +27,8 @@ import { computeTraits, lineupMatchesQuery } from '@/lib/lineup-search';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
 import { buildProfileLineup, type ProfileLineup } from '@/lib/profile';
 import {
+  CODE_COPY_FAILURE,
+  CODE_COPY_SUCCESS,
   VOTE_OPTIONS,
   copyText,
   formatCodeText,
@@ -287,15 +289,15 @@ export function FavoritesView({
     toast(ok ? '账号数据已同步' : '同步没有完成，请稍后重试', ok ? 'success' : 'error');
   }
 
-  async function copyCode(name: string, shareCode: string, id: string) {
-    const ok = await copyText(formatCodeText(name, shareCode));
+  async function copyCode(shareCode: string, id: string) {
+    const ok = await copyText(formatCodeText(shareCode));
     if (!ok) {
-      toast('复制没有成功，请手动选择阵容码复制', 'error');
+      toast(CODE_COPY_FAILURE, 'error');
       return;
     }
     setCopiedId(id);
     window.setTimeout(() => setCopiedId((current) => (current === id ? null : current)), 1800);
-    toast('已复制官方阵容码，到游戏内「阵容 → 导入」使用', 'success');
+    toast(CODE_COPY_SUCCESS, 'success');
   }
 
   function toggleCodeFavorite(code: OfficialCodeCard) {
@@ -392,15 +394,15 @@ export function FavoritesView({
           </span>
         </Link>
         <div className="cy-code-feature-body">
-          <code title={formatCodeText(copyName, code.shareCode)}>{code.shareCode}</code>
+          <code title={formatCodeText(code.shareCode)}>{code.shareCode}</code>
           <div className="cy-code-feature-actions">
             <button
               type="button"
               className="cy-btn cy-btn-soft cy-btn-sm"
-              onClick={() => void copyCode(copyName, code.shareCode, code.voteId)}
+              onClick={() => void copyCode(code.shareCode, code.voteId)}
             >
               {copiedId === code.voteId ? <Check size={14} /> : <Copy size={14} />}
-              {copiedId === code.voteId ? '已复制' : '复制阵容码'}
+              {copiedId === code.voteId ? '已复制' : '复制掌盟码'}
             </button>
             <button
               type="button"
@@ -519,16 +521,16 @@ export function FavoritesView({
             <span className="cy-code-no-heroes">主 C {code.carryName || '—'}</span>
           )}
         </div>
-        <code className="cy-code-value" title={formatCodeText(copyName, code.shareCode)}>
+        <code className="cy-code-value" title={formatCodeText(code.shareCode)}>
           {code.shareCode}
         </code>
         <button
           type="button"
           className="cy-btn cy-btn-primary cy-btn-sm cy-copy-code"
-          onClick={() => void copyCode(copyName, code.shareCode, code.voteId)}
+          onClick={() => void copyCode(code.shareCode, code.voteId)}
         >
           {copiedId === code.voteId ? <Check size={14} /> : <Copy size={14} />}
-          {copiedId === code.voteId ? '已复制' : '复制阵容码'}
+          {copiedId === code.voteId ? '已复制' : '复制掌盟码'}
         </button>
         <button
           type="button"
@@ -609,16 +611,16 @@ export function FavoritesView({
         <div className="cy-code-heroes" aria-label="主C">
           <span className="cy-code-no-heroes">主 C {snapshot.carryName || '—'}</span>
         </div>
-        <code className="cy-code-value" title={formatCodeText(snapshot.name, snapshot.shareCode)}>
+        <code className="cy-code-value" title={formatCodeText(snapshot.shareCode)}>
           {snapshot.shareCode}
         </code>
         <button
           type="button"
           className="cy-btn cy-btn-primary cy-btn-sm cy-copy-code"
-          onClick={() => void copyCode(snapshot.name, snapshot.shareCode, snapshot.id)}
+          onClick={() => void copyCode(snapshot.shareCode, snapshot.id)}
         >
           {copiedId === snapshot.id ? <Check size={14} /> : <Copy size={14} />}
-          {copiedId === snapshot.id ? '已复制' : '复制阵容码'}
+          {copiedId === snapshot.id ? '已复制' : '复制掌盟码'}
         </button>
         <button
           type="button"
@@ -1088,7 +1090,7 @@ export function FavoritesView({
       {!favoritesLoading && tab === 'codes' && codeFavList.length ? (
         <div className="cy-fav-foot">
           <span>
-            <Info size={16} aria-hidden="true" /> 收藏的阵容码不分赛季；历史赛季的阵容码可能无法在当前赛季导入。
+            <Info size={16} aria-hidden="true" /> 收藏的阵容码不分赛季；历史赛季的阵容码可能无法在当前赛季使用。
           </span>
           <Link href={`/codes?season=${encodeURIComponent(season.slug)}`}>
             浏览热门阵容码 <ChevronRight size={15} aria-hidden="true" />

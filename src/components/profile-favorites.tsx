@@ -5,7 +5,12 @@ import Link from 'next/link';
 import clsx from 'clsx';
 import { ArrowRight, Check, ChevronRight, Copy, QrCode, Star } from 'lucide-react';
 import type { OfficialCodeCard } from '@/lib/official-codes';
-import { copyText, formatCodeText } from '@/lib/official-codes';
+import {
+  CODE_COPY_FAILURE,
+  CODE_COPY_SUCCESS,
+  copyText,
+  formatCodeText,
+} from '@/lib/official-codes';
 import {
   readCodeSnapshots,
   rememberCodeSnapshots,
@@ -70,15 +75,15 @@ export function ProfileRecentFavorites({
     toggleCodeFav(id);
   }
 
-  async function copyCode(name: string, shareCode: string, id: string) {
-    const ok = await copyText(formatCodeText(name, shareCode));
+  async function copyCode(shareCode: string, id: string) {
+    const ok = await copyText(formatCodeText(shareCode));
     if (!ok) {
-      toast('复制没有成功，请手动选择阵容码复制', 'error');
+      toast(CODE_COPY_FAILURE, 'error');
       return;
     }
     setCopiedId(id);
     window.setTimeout(() => setCopiedId((current) => (current === id ? null : current)), 1800);
-    toast('已复制官方阵容码，到游戏内「阵容 → 导入」使用', 'success');
+    toast(CODE_COPY_SUCCESS, 'success');
   }
 
   const allHref = `/favorites?season=${encodeURIComponent(profile.slug)}&tab=${tab}`;
@@ -280,13 +285,14 @@ export function ProfileRecentFavorites({
                     </div>
                     {shareCode ? (
                       <>
-                        <code className="pc-code-value" title={formatCodeText(name, shareCode)}>
+                        <code className="pc-code-value" title={formatCodeText(shareCode)}>
                           {shareCode}
                         </code>
                         <button
                           type="button"
                           className="pc-code-copy"
-                          onClick={() => void copyCode(name, shareCode, id)}
+                          title="复制掌盟阵容码"
+                          onClick={() => void copyCode(shareCode, id)}
                         >
                           {copiedId === id ? <Check size={14} /> : <Copy size={14} />}
                           {copiedId === id ? '已复制' : '复制'}

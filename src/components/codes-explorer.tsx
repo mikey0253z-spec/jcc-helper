@@ -33,6 +33,8 @@ import {
 import { TIER_RANK, formatTimeText } from '@/lib/display';
 import { textMatches } from '@/lib/lineup-search';
 import {
+  CODE_COPY_FAILURE,
+  CODE_COPY_SUCCESS,
   VOTE_OPTIONS,
   copyText,
   formatCodeText,
@@ -313,20 +315,20 @@ function CodeCopyControl({
   copied: boolean;
   onCopy: (code: OfficialCodeCard) => void;
 }) {
-  const full = formatCodeText(code.name, code.shareCode);
+  const full = formatCodeText(code.shareCode);
   return (
     <div className="cc-copy">
-      <code className="cc-code-text" title={full} aria-label={`阵容码 ${code.shareCode}`}>
+      <code className="cc-code-text" title={full} aria-label={`掌盟阵容码 ${code.shareCode}`}>
         {code.shareCode}
       </code>
       <button
         type="button"
         className={clsx('cc-copy-btn', copied && 'is-copied')}
         onClick={() => onCopy(code)}
-        aria-label={copied ? '已复制完整阵容码' : `复制 ${code.name} 的完整阵容码`}
+        aria-label={copied ? '已复制掌盟阵容码' : `复制 ${code.name} 的掌盟阵容码`}
       >
         {copied ? <CheckCheck size={17} aria-hidden="true" /> : <Copy size={17} aria-hidden="true" />}
-        <span>{copied ? '已复制' : '复制阵容码'}</span>
+        <span>{copied ? '已复制' : '复制掌盟码'}</span>
       </button>
     </div>
   );
@@ -711,14 +713,14 @@ export function OfficialCodes({
   }
 
   async function copyCode(code: OfficialCodeCard) {
-    const ok = await copyText(formatCodeText(code.name, code.shareCode));
+    const ok = await copyText(formatCodeText(code.shareCode));
     if (!ok) {
-      toast('复制没有成功，请手动选择阵容码复制', 'error');
+      toast(CODE_COPY_FAILURE, 'error');
       return;
     }
     setCopiedId(code.voteId);
     window.setTimeout(() => setCopiedId((current) => (current === code.voteId ? null : current)), 1800);
-    toast('已复制官方阵容码，到游戏内「阵容 → 导入」使用', 'success');
+    toast(CODE_COPY_SUCCESS, 'success');
   }
 
   function toggleFavorite(code: OfficialCodeCard) {
@@ -787,8 +789,8 @@ export function OfficialCodes({
           </div>
           <p className="cc-hero-sub">
             <Clipboard size={16} aria-hidden="true" />
-            <span className="cc-only-desktop">复制阵容码后，在游戏内选择「阵容 → 导入」</span>
-            <span className="cc-only-mobile">复制后在游戏内选择「阵容 → 导入」</span>
+            <span className="cc-only-desktop">复制掌盟阵容码后，在掌上英雄联盟 App 查看并应用</span>
+            <span className="cc-only-mobile">复制后在掌盟 App 查看并应用</span>
           </p>
         </div>
       </section>
